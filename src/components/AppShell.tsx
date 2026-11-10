@@ -2,6 +2,8 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Pickaxe, ListChecks, Gamepad2, Server, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMe } from "@/hooks/use-app";
+import { useTelegramBack } from "@/lib/telegram";
+import { useCallback } from "react";
 import { NOT_ICON, fmt } from "@/lib/economy";
 
 const TABS = [
@@ -15,9 +17,11 @@ const TABS = [
 export function AppShell({ children, title }: { children: ReactNode; title: string }) {
   const { data: me, initData, isLoading } = useMe();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const goBack = useCallback(() => window.history.back(), []);
+  useTelegramBack(path !== "/" ? goBack : null);
 
   return (
-    <div className="mx-auto min-h-dvh max-w-md px-4 pb-32 pt-4">
+    <div className="mx-auto min-h-dvh max-w-md px-4 pb-32" style={{ paddingTop: "calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px) + 12px)" }}>
       <header className="mb-5 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {me?.photo ? (

@@ -99,10 +99,10 @@ export async function handleUpdate(update: any) {
       await tg("sendMessage", {
         chat_id: msg.chat.id, parse_mode: "HTML",
         text:
-          `<b>${e("👑")} Welcome, ${esc(msg.from.first_name ?? "")}!</b>\n\n` +
-          `<b>NotRig lets you mine Notcoin (NOT) — listed on DYOR — right inside Telegram.</b>\n\n` +
-          `<b>${e("▶️")} Watch a short ad to start mining</b>\n<b>${e("✅")} Complete tasks & play games to earn more</b>\n<b>${e("👤")} Invite friends: +${REF_BONUS} NOT & 10% of their mining</b>\n<b>${e("🚀")} Boost your speed with TON servers</b>\n\n` +
-          `<b>${e("🎁")} Daily gifts arrive right here in the chat</b>`,
+          `<b>Welcome, ${esc(msg.from.first_name ?? "")}.</b>\n\n` +
+          `<b>NotRig lets you mine Notcoin (NOT) right inside Telegram.</b>\n\n` +
+          `<b>Watch a short ad to start mining.</b>\n<b>Complete tasks and play games to earn more.</b>\n<b>Invite friends: +${REF_BONUS} NOT and 10% of their mining.</b>\n<b>Boost your speed with TON servers.</b>\n\n` +
+          `<b>Daily gifts arrive right here in the chat.</b>`,
         reply_markup: mainKeyboard(refLink),
       });
       return;

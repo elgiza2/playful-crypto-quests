@@ -7,7 +7,7 @@ import { useAction, useMe } from "@/hooks/use-app";
 import { claimTask, listFriends, listTasks } from "@/lib/api.functions";
 import { REF_BONUS, REF_PERCENT, fmt } from "@/lib/economy";
 import { haptic, openLink } from "@/lib/telegram";
-import { toast } from "sonner";
+
 
 export const Route = createFileRoute("/tasks")({
   head: () => ({
@@ -60,7 +60,7 @@ function Tasks() {
             <p className="text-sm text-muted-foreground">+{REF_BONUS} NOT per friend + {REF_PERCENT * 100}% of their mining forever</p>
             <div className="grid grid-cols-2 gap-2">
               <PillButton tone="success" onClick={() => openLink(`https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${encodeURIComponent("⛏️ Mine Notcoin (NOT) for free with me!")}`)}>Share</PillButton>
-              <PillButton tone="ghost" className="flex items-center justify-center gap-1" onClick={() => { navigator.clipboard.writeText(refLink); haptic("success"); toast.success("Copied"); }}>
+              <PillButton tone="ghost" className="flex items-center justify-center gap-1" onClick={() => { navigator.clipboard.writeText(refLink); haptic("success"); }}>
                 <Copy className="h-4 w-4" /> Copy link
               </PillButton>
             </div>

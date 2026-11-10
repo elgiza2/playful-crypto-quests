@@ -13,3 +13,6 @@
 - [ ] Fullscreen + safe areas + Telegram back button
 - [ ] Remove in-app pop-ups
 - [ ] Min withdraw 10000 NOT
+- [ ] Remove emoji from start message
+- [ ] Min withdraw 1000 NOT (replaces 10000)
+- [ ] Auto-withdraw NOT from treasury wallet (mnemonic secret)

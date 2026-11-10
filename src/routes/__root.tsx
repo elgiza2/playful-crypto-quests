@@ -11,7 +11,6 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { Toaster } from "@/components/ui/sonner";
 import "@/lib/telegram";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -128,13 +127,13 @@ function RootComponent() {
     const wa = window.Telegram?.WebApp;
     if (!wa) return;
     wa.ready(); wa.expand();
+    try { if (["ios", "android", "android_x"].includes(wa.platform)) wa.requestFullscreen?.(); } catch { /* unsupported */ }
     try { wa.setHeaderColor?.("#0f1117"); wa.setBackgroundColor?.("#0f1117"); wa.disableVerticalSwipes?.(); } catch { /* older clients */ }
   }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />
-      <Toaster position="top-center" richColors />
     </QueryClientProvider>
   );
 }

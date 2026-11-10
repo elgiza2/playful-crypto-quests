@@ -1,13 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { Cpu, Copy, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { Suspense, lazy, useEffect, useState } from "react";
+import { Check, Loader2, Zap } from "lucide-react";
 import { AppShell, GlassCard, PillButton } from "@/components/AppShell";
 import { useAction, useMe } from "@/hooks/use-app";
 import { checkPayment, createPayment, listServers } from "@/lib/api.functions";
 import { TON_ICON, fmt } from "@/lib/economy";
-import { openLink } from "@/lib/telegram";
+import { useTelegramBack } from "@/lib/telegram";
+
+const TonKit = lazy(() => import("@/components/ton/TonKit"));
+const IMAGES = import.meta.glob("@/assets/servers/*.png", { eager: true, import: "default" }) as Record<string, string>;
+const img = (key: string) => Object.entries(IMAGES).find(([k]) => k.endsWith(`/${key}.png`))?.[1];
 
 export const Route = createFileRoute("/servers")({
   head: () => ({
@@ -23,78 +26,99 @@ export const Route = createFileRoute("/servers")({
   component: () => <AppShell title="Servers"><Servers /></AppShell>,
 });
 
-const TONES = ["bg-gradient-success", "bg-gradient-primary", "bg-gradient-warm", "bg-gradient-primary", "bg-gradient-warm"];
+type Srv = { id: string; name: string; image: string; tier: number; price: number; rate: number; days: number };
 
 function Servers() {
   const { initData } = useMe();
   const act = useAction();
-  const [pay, setPay] = useState<{ id: string; memo: string; amount: number; address: string; name: string } | null>(null);
-  const [checking, setChecking] = useState(false);
+  const [sel, setSel] = useState<Srv | null>(null);
+  const [pay, setPay] = useState<{ id: string; memo: string; amount: number; address: string } | null>(null);
+  const [state, setState] = useState<"idle" | "waiting" | "done" | "error">("idle");
+  const [err, setErr] = useState("");
   const { data } = useQuery({ queryKey: ["servers", initData], queryFn: () => listServers({ data: { initData: initData! } }), enabled: !!initData });
+  useTelegramBack(sel ? () => { setSel(null); setPay(null); setState("idle"); } : null);
+
+  // Poll silently after the wallet sends the transaction.
+  useEffect(() => {
+    if (state !== "waiting" || !pay || !initData) return;
+    let n = 0;
+    const t = setInterval(async () => {
+      n++;
+      const r = await checkPayment({ data: { initData, paymentId: pay.id } }).catch(() => null);
+      if (r?.confirmed) { setState("done"); clearInterval(t); act(async () => r); }
+      else if (n > 36) { clearInterval(t); setState("error"); setErr("Payment not found yet. It may take a few minutes — reopen this server to check again."); }
+    }, 5000);
+    return () => clearInterval(t);
+  }, [state, pay, initData]);
+
   if (!initData || !data) return null;
 
-  const buy = async (s: (typeof data.servers)[number]) => {
+  const open = async (s: Srv) => {
+    setSel(s); setState("idle"); setErr("");
     const r = await act(() => createPayment({ data: { initData, serverId: s.id } }));
-    if (r) setPay({ ...r, name: s.name });
-  };
-  const check = async () => {
-    if (!pay) return;
-    setChecking(true);
-    const r = await act(() => checkPayment({ data: { initData, paymentId: pay.id } }), (r) => (r.confirmed ? "Server activated" : undefined));
-    if (r?.confirmed) setPay(null); else if (r) toast("Payment not found yet — wait a minute and try again");
-    setChecking(false);
+    if (r) setPay(r);
   };
 
-  if (pay) {
-    const deep = `ton://transfer/${pay.address}?amount=${Math.round(pay.amount * 1e9)}&text=${pay.memo}`;
+  if (sel) {
+    const owned = data.owned.find((o) => o.serverId === sel.id);
     return (
-      <GlassCard className="space-y-4">
-        <p className="text-lg font-bold">Activate {pay.name}</p>
-        <Row label="Amount" value={`${pay.amount} TON`} />
-        <Row label="Address" value={pay.address} copy />
-        <Row label="Comment (required)" value={pay.memo} copy />
-        <p className="text-xs text-muted-foreground">Send the exact amount with this exact comment, then tap Verify.</p>
-        <div className="grid grid-cols-2 gap-2">
-          <PillButton onClick={() => openLink(deep)}>Pay with wallet</PillButton>
-          <PillButton tone="success" onClick={check} disabled={checking} className="flex items-center justify-center gap-1">
-            {checking && <Loader2 className="h-4 w-4 animate-spin" />}Verify
-          </PillButton>
-        </div>
-        <PillButton tone="ghost" className="w-full" onClick={() => setPay(null)}>Back</PillButton>
-      </GlassCard>
+      <div className="space-y-4">
+        <GlassCard className="flex flex-col items-center pt-8 text-center">
+          <img src={img(sel.image)} alt={sel.name} width={256} height={256} className="h-40 w-40 object-contain drop-shadow-2xl animate-floaty" />
+          <p className="mt-4 text-2xl font-extrabold">{sel.name}</p>
+          <p className="text-sm text-muted-foreground">Tier {sel.tier}</p>
+          <div className="mt-5 grid w-full grid-cols-3 gap-2">
+            <Spec label="Speed" value={`+${fmt(sel.rate)}/h`} />
+            <Spec label="Duration" value={`${sel.days} days`} />
+            <Spec label="Total" value={`${fmt(sel.rate * 24 * sel.days, 0)}`} />
+          </div>
+        </GlassCard>
+        {owned && <p className="text-center text-xs font-semibold text-success">Active until {new Date(owned.expiresAt).toLocaleDateString("en-US")}</p>}
+        {state === "done" ? (
+          <GlassCard className="flex items-center justify-center gap-2 py-5 font-bold text-success"><Check className="h-5 w-5" /> Server activated</GlassCard>
+        ) : state === "waiting" ? (
+          <GlassCard className="flex items-center justify-center gap-2 py-5 text-sm font-semibold"><Loader2 className="h-4 w-4 animate-spin" /> Confirming payment on TON…</GlassCard>
+        ) : pay ? (
+          <Suspense fallback={<div className="glass h-14 animate-pulse rounded-2xl" />}>
+            <TonKit pay={pay} onSent={() => setState("waiting")} onError={(m) => { setErr(m); }} />
+          </Suspense>
+        ) : (
+          <div className="glass h-14 animate-pulse rounded-2xl" />
+        )}
+        {err && <p className="text-center text-xs text-muted-foreground">{err}</p>}
+        {state === "error" && pay && <PillButton tone="ghost" className="w-full" onClick={() => setState("waiting")}>Check again</PillButton>}
+      </div>
     );
   }
 
   return (
-    <div className="space-y-3">
-      {data.servers.map((s, i) => {
-        const owned = data.owned.find((o) => o.serverId === s.id);
-        return (
-          <GlassCard key={s.id} className="flex items-center gap-3">
-            <div className={`flex h-14 w-14 items-center justify-center rounded-2xl text-primary-foreground ${TONES[i % TONES.length]}`}><Cpu className="h-7 w-7" /></div>
-            <div className="flex-1">
-              <p className="font-bold">{s.name}</p>
-              <p className="text-xs text-muted-foreground">+{fmt(s.rate)} NOT/h · {s.days} days</p>
-              {owned && <p className="text-[11px] font-semibold text-success">Active until {new Date(owned.expiresAt).toLocaleDateString("en-US")}</p>}
-            </div>
-            <PillButton tone={owned ? "ghost" : "primary"} className="flex items-center gap-1.5 px-3 py-2 text-xs" onClick={() => buy(s)}>
-              <img src={TON_ICON} alt="" className="h-4 w-4 rounded-full" />{s.price}
-            </PillButton>
-          </GlassCard>
-        );
-      })}
+    <div className="space-y-4">
+      <Suspense fallback={null}><TonKit /></Suspense>
+      <div className="grid grid-cols-2 gap-3">
+        {(data.servers as Srv[]).map((s) => {
+          const owned = data.owned.some((o) => o.serverId === s.id);
+          return (
+            <button key={s.id} onClick={() => open(s)} className="glass relative flex flex-col items-center rounded-3xl p-3 pt-4 text-center transition-transform active:scale-[0.97]">
+              {owned && <span className="absolute right-3 top-3 rounded-full bg-success/20 px-2 py-0.5 text-[10px] font-bold text-success">ACTIVE</span>}
+              <img src={img(s.image)} alt={s.name} width={256} height={256} loading="lazy" className="h-24 w-24 object-contain drop-shadow-xl" />
+              <p className="mt-2 text-sm font-bold">{s.name}</p>
+              <p className="flex items-center gap-1 text-[11px] text-muted-foreground"><Zap className="h-3 w-3 text-warning" />+{fmt(s.rate)} NOT/h</p>
+              <span className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-2xl bg-gradient-primary py-2 text-xs font-bold text-primary-foreground">
+                <img src={TON_ICON} alt="" className="h-4 w-4 rounded-full" />{s.price} TON
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
-function Row({ label, value, copy }: { label: string; value: string; copy?: boolean }) {
+function Spec({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl bg-muted p-3">
       <p className="text-[11px] text-muted-foreground">{label}</p>
-      <div className="flex items-center justify-between gap-2">
-        <p className="break-all font-mono text-sm font-bold" dir="ltr">{value}</p>
-        {copy && <button aria-label="copy" onClick={() => { navigator.clipboard.writeText(value); toast.success("Copied"); }}><Copy className="h-4 w-4 text-primary" /></button>}
-      </div>
+      <p className="tabular text-sm font-bold">{value}</p>
     </div>
   );
 }
