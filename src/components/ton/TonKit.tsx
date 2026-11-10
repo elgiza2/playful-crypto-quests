@@ -5,7 +5,7 @@ import { TonConnectButton, TonConnectUIProvider, useTonAddress, useTonConnectUI 
 import { beginCell } from "@ton/core";
 
 
-const MANIFEST = "https://notrig.vercel.app/tonconnect-manifest.json";
+const MANIFEST = "https://notrig-eta.vercel.app/tonconnect-manifest.json";
 
 type PayReq = { address: string; amount: number; memo: string };
 
