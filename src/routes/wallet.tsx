@@ -4,8 +4,9 @@ import { Suspense, lazy, useState } from "react";
 const TonKit = lazy(() => import("@/components/ton/TonKit"));
 import { AppShell, GlassCard, PillButton } from "@/components/AppShell";
 import { useAction, useMe } from "@/hooks/use-app";
-import { listWithdrawals, requestWithdraw } from "@/lib/api.functions";
-import { MIN_WITHDRAW, NOT_ICON, fmt } from "@/lib/economy";
+import { listWithdrawals, recordAd, requestWithdraw } from "@/lib/api.functions";
+import { showAd } from "@/lib/telegram";
+import { MIN_WITHDRAW, NOT_ICON, WITHDRAW_ADS, fmt } from "@/lib/economy";
 
 export const Route = createFileRoute("/wallet")({
   head: () => ({
@@ -66,7 +67,8 @@ function Wallet() {
             className="tabular flex-1 rounded-2xl border border-glass-border bg-secondary px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
           <PillButton tone="ghost" className="text-xs" onClick={() => setAmount(String(Math.floor(me.balance)))}>Max</PillButton>
         </div>
-        <PillButton className="w-full" onClick={submit} disabled={Number(amount) < MIN_WITHDRAW || Number(amount) > me.balance || address.length < 48}>Withdraw</PillButton>
+        <PillButton className="w-full" onClick={submit} disabled={Number(amount) < MIN_WITHDRAW || Number(amount) > me.balance || address.length < 48 || adStep > 0}>{adStep ? `Ad ${adStep} of ${WITHDRAW_ADS}…` : `Watch ${WITHDRAW_ADS} ads & withdraw`}</PillButton>
+        <p className="text-center text-xs text-dim">Every withdrawal is reviewed by an admin, then sent automatically.</p>
       </GlassCard>
 
       {(list ?? []).length > 0 && (
