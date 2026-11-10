@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useMe } from "@/hooks/use-app";
 import { useTelegramBack } from "@/lib/telegram";
 import { useCallback } from "react";
+import { PrismBackground } from "@/components/PrismBackground";
 import { NOT_ICON, fmt } from "@/lib/economy";
 
 const TABS = [
@@ -22,21 +23,16 @@ export function AppShell({ children, title }: { children: ReactNode; title: stri
 
   return (
     <div className="mx-auto min-h-dvh max-w-md px-4 pb-32" style={{ paddingTop: "calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px) + 12px)" }}>
-      <header className="mb-5 flex items-center justify-between">
+      <PrismBackground />
+      <header className="mb-6 flex h-12 items-center justify-between">
         <div className="flex items-center gap-3">
-          {me?.photo ? (
-            <img src={me.photo} alt="" className="h-10 w-10 rounded-full object-cover" />
-          ) : (
-            <div className="glass flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold">{(me?.name ?? "N").slice(0, 1)}</div>
-          )}
-          <div>
-            <p className="text-xs text-muted-foreground">{title}</p>
-            <p className="text-base font-bold leading-tight">{me?.name || "NotRig"}</p>
-          </div>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden><path d="M12 3 22 20H2z" fill="currentColor" /></svg>
+          <span className="text-xl font-light text-dim">/</span>
+          <span className="font-serif-display text-2xl leading-none">{title}</span>
         </div>
-        <div className="glass flex items-center gap-2 rounded-full py-1.5 pe-3 ps-1.5">
+        <div className="flex h-9 items-center gap-2 rounded-lg border border-glass-border bg-secondary pe-3 ps-1.5">
           <img src={NOT_ICON} alt="NOT" className="h-6 w-6 rounded-full" />
-          <span className="tabular text-sm font-bold">{fmt(me?.balance ?? 0, 2)}</span>
+          <span className="tabular text-sm font-medium">{fmt(me?.balance ?? 0, 2)}</span>
         </div>
       </header>
 

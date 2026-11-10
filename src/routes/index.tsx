@@ -24,7 +24,7 @@ export const Route = createFileRoute("/")({
 });
 
 function MinePage() {
-  return <AppShell title="Welcome back"><Mine /></AppShell>;
+  return <AppShell title="NotRig"><Mine /></AppShell>;
 }
 
 function Mine() {
