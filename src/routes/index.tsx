@@ -7,6 +7,7 @@ import { useAction, useMe } from "@/hooks/use-app";
 import { claimMining, getNotPrice, recordAd, startMining } from "@/lib/api.functions";
 import { AD_DAILY_CAP, AD_REWARD, NOT_ICON, SESSION_HOURS, fmt, miningAmount } from "@/lib/economy";
 import { showAd } from "@/lib/telegram";
+import glassCoin from "@/assets/glass-coin.png";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -72,8 +73,8 @@ function Mine() {
   return (
     <div className="space-y-4">
       <GlassCard className="flex flex-col items-center pb-6 pt-6">
-        <p className="text-xs font-semibold text-muted-foreground">Your balance</p>
-        <p className="tabular mt-1 text-4xl font-bold tracking-tight">{fmt(me.balance, 3)} <span className="text-lg text-muted-foreground">NOT</span></p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Your balance</p>
+        <p className="tabular text-gradient mt-1 text-5xl font-extrabold tracking-tight">{fmt(me.balance, 3)} <span className="text-lg text-muted-foreground">NOT</span></p>
         {price?.usd ? <p dir="ltr" className="tabular mt-1 text-xs text-muted-foreground">≈ ${fmt(me.balance * price.usd, 4)} · 1 NOT = ${price.usd.toFixed(6)}</p> : null}
 
         <div className="relative my-6 h-64 w-64">
@@ -84,7 +85,7 @@ function Mine() {
               strokeDasharray={C} strokeDashoffset={C * (1 - progress)} className="transition-all duration-1000" />
           </svg>
           <div className="glass absolute inset-8 flex flex-col items-center justify-center rounded-full">
-            <img src={NOT_ICON} alt="NOT" className="mb-2 h-14 w-14 rounded-full" />
+            <img src={glassCoin} alt="" width={1024} height={1024} className={`-mt-6 mb-1 h-24 w-24 drop-shadow-2xl ${running ? "animate-floaty" : ""}`} />
             <p className="tabular text-2xl font-bold">{fmt(mined, 4)}</p>
             <p className="text-xs text-muted-foreground">{running ? `${hh}:${mm}:${ss}` : finished ? "Ready to claim" : "Idle"}</p>
           </div>
