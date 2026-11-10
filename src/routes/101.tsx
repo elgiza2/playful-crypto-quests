@@ -10,11 +10,11 @@ import { fmt } from "@/lib/economy";
 export const Route = createFileRoute("/101")({
   head: () => ({
     meta: [
-      { title: "لوحة التحكم — NotRig" },
-      { name: "description", content: "لوحة إدارة NotRig." },
+      { title: "Admin — NotRig" },
+      { name: "description", content: "NotRig admin panel." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "لوحة التحكم — NotRig" },
-      { property: "og:description", content: "إدارة NotRig." },
+      { property: "og:title", content: "Admin — NotRig" },
+      { property: "og:description", content: "NotRig admin." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -28,17 +28,17 @@ function Admin() {
   const [tab, setTab] = useState<"stats" | "tasks" | "admins">("stats");
 
   if (initData === null || isLoading) return <Wrap><div className="glass h-32 animate-pulse rounded-3xl" /></Wrap>;
-  if (!initData || !who?.role) return <Wrap><GlassCard className="text-center font-bold">غير مصرح</GlassCard></Wrap>;
+  if (!initData || !who?.role) return <Wrap><GlassCard className="text-center font-bold">Not authorized</GlassCard></Wrap>;
   const owner = who.role === "owner";
 
   return (
     <Wrap>
-      <h1 className="mb-4 text-2xl font-bold">لوحة التحكم</h1>
+      <h1 className="mb-4 text-2xl font-bold">Admin Panel</h1>
       {owner && (
         <div className="glass mb-4 grid grid-cols-3 rounded-2xl p-1">
           {(["stats", "tasks", "admins"] as const).map((k) => (
             <button key={k} onClick={() => setTab(k)} className={`rounded-xl py-2 text-sm font-bold ${tab === k ? "bg-card shadow-sm" : "text-muted-foreground"}`}>
-              {k === "stats" ? "الإحصائيات" : k === "tasks" ? "المهام" : "المشرفين"}
+              {k === "stats" ? "Stats" : k === "tasks" ? "Tasks" : "Managers"}
             </button>
           ))}
         </div>
@@ -51,7 +51,7 @@ function Admin() {
 }
 
 function Wrap({ children }: { children: React.ReactNode }) {
-  return <div dir="rtl" className="mx-auto min-h-dvh max-w-md px-4 py-6">{children}</div>;
+  return <div className="mx-auto min-h-dvh max-w-md px-4 py-6">{children}</div>;
 }
 
 function Stats({ initData }: { initData: string }) {
@@ -59,8 +59,8 @@ function Stats({ initData }: { initData: string }) {
   const { data } = useQuery({ queryKey: ["stats", initData], queryFn: () => adminStats({ data: { initData } }), refetchInterval: 30_000 });
   if (!data) return <div className="glass h-32 animate-pulse rounded-3xl" />;
   const cards = [
-    ["المستخدمين", data.users], ["نشط 24س", data.active], ["جدد 24س", data.newUsers],
-    ["مشتركين البوت", data.botUsers], ["سحب معلق", data.pendingW], ["إيراد TON", fmt(data.revenue)],
+    ["Users", data.users], ["Active 24h", data.active], ["New 24h", data.newUsers],
+    ["Bot subscribers", data.botUsers], ["Pending payouts", data.pendingW], ["TON revenue", fmt(data.revenue)],
   ];
   return (
     <div className="space-y-4">
@@ -70,7 +70,7 @@ function Stats({ initData }: { initData: string }) {
         ))}
       </div>
       <GlassCard className="p-0">
-        <p className="px-4 pt-3 font-bold">طلبات السحب</p>
+        <p className="px-4 pt-3 font-bold">Withdrawals</p>
         <div className="divide-y divide-border">
           {data.withdrawals.map((w) => (
             <div key={w.id} className="space-y-2 px-4 py-3">
@@ -78,8 +78,8 @@ function Stats({ initData }: { initData: string }) {
               <p dir="ltr" className="break-all font-mono text-[11px]">{w.address}</p>
               {w.status === "pending" && (
                 <div className="flex gap-2">
-                  <PillButton tone="success" className="flex-1 py-2 text-xs" onClick={() => act(() => adminSetWithdrawal({ data: { initData, id: w.id, status: "paid" } }), () => "تم")}>تم الدفع</PillButton>
-                  <PillButton tone="ghost" className="flex-1 py-2 text-xs" onClick={() => act(() => adminSetWithdrawal({ data: { initData, id: w.id, status: "rejected" } }), () => "تم الرفض")}>رفض وإرجاع</PillButton>
+                  <PillButton tone="success" className="flex-1 py-2 text-xs" onClick={() => act(() => adminSetWithdrawal({ data: { initData, id: w.id, status: "paid" } }), () => "Done")}>Mark paid</PillButton>
+                  <PillButton tone="ghost" className="flex-1 py-2 text-xs" onClick={() => act(() => adminSetWithdrawal({ data: { initData, id: w.id, status: "rejected" } }), () => "Declined")}>Decline & refund</PillButton>
                 </div>
               )}
             </div>
@@ -87,7 +87,7 @@ function Stats({ initData }: { initData: string }) {
         </div>
       </GlassCard>
       <GlassCard className="p-0">
-        <p className="px-4 pt-3 font-bold">المدفوعات</p>
+        <p className="px-4 pt-3 font-bold">Payments</p>
         <div className="divide-y divide-border">
           {data.payments.map((p) => (
             <div key={p.id} className="flex justify-between px-4 py-2.5 text-sm">
@@ -108,18 +108,18 @@ function Admins({ initData }: { initData: string }) {
   return (
     <div className="space-y-3">
       <GlassCard className="space-y-2">
-        <p className="font-bold">إضافة مشرف مهام</p>
-        <p className="text-xs text-muted-foreground">يستطيع إضافة وتعديل وحذف المهام فقط، ولا يرى أي بيانات أخرى.</p>
+        <p className="font-bold">Add task manager</p>
+        <p className="text-xs text-muted-foreground">Can add, edit and delete tasks only. No access to any other data.</p>
         <div className="flex gap-2">
           <input dir="ltr" value={u} onChange={(e) => setU(e.target.value)} placeholder="@username" className="flex-1 rounded-2xl border border-glass-border bg-secondary px-4 py-2.5 text-sm outline-none" />
-          <PillButton onClick={() => act(() => adminSetAdmin({ data: { initData, username: u } }), () => "تمت الإضافة").then(() => setU(""))}>إضافة</PillButton>
+          <PillButton onClick={() => act(() => adminSetAdmin({ data: { initData, username: u } }), () => "Added").then(() => setU(""))}>Add</PillButton>
         </div>
       </GlassCard>
       <GlassCard className="divide-y divide-border p-0">
         {(data?.admins ?? []).map((a) => (
           <div key={a.username} className="flex items-center justify-between px-4 py-3">
             <span dir="ltr" className="font-semibold">@{a.username}</span>
-            <button aria-label="remove" onClick={() => act(() => adminSetAdmin({ data: { initData, username: a.username, remove: true } }), () => "تم الحذف")}><Trash2 className="h-4 w-4 text-destructive" /></button>
+            <button aria-label="remove" onClick={() => act(() => adminSetAdmin({ data: { initData, username: a.username, remove: true } }), () => "Deleted")}><Trash2 className="h-4 w-4 text-destructive" /></button>
           </div>
         ))}
       </GlassCard>
@@ -142,29 +142,29 @@ function TasksAdmin({ initData }: { initData: string }) {
     const inp = "w-full rounded-2xl border border-glass-border bg-secondary px-4 py-2.5 text-sm outline-none";
     return (
       <GlassCard className="space-y-3">
-        <div className="flex items-center justify-between"><p className="font-bold">{edit.id ? "تعديل مهمة" : "مهمة جديدة"}</p><button aria-label="close" onClick={() => setEdit(null)}><X className="h-5 w-5" /></button></div>
-        <input className={inp} placeholder="العنوان" value={f.title} onChange={(e) => set({ title: e.target.value })} />
-        <input className={inp} placeholder="وصف (اختياري)" value={f.description} onChange={(e) => set({ description: e.target.value })} />
+        <div className="flex items-center justify-between"><p className="font-bold">{edit.id ? "Edit task" : "New task"}</p><button aria-label="close" onClick={() => setEdit(null)}><X className="h-5 w-5" /></button></div>
+        <input className={inp} placeholder="Address" value={f.title} onChange={(e) => set({ title: e.target.value })} />
+        <input className={inp} placeholder="Description (optional)" value={f.description} onChange={(e) => set({ description: e.target.value })} />
         <select className={inp} value={f.kind} onChange={(e) => set({ kind: e.target.value as TaskForm["kind"], icon: ICON_FOR[e.target.value] ?? "star" })}>
-          <option value="link">رابط</option><option value="channel">اشتراك قناة (تحقق تلقائي)</option>
-          <option value="referral">عدد دعوات</option><option value="ads">إعلانات يومية</option><option value="games">ألعاب يومية</option>
+          <option value="link">Link</option><option value="channel">Channel join (auto-verified)</option>
+          <option value="referral">Referral count</option><option value="ads">Daily ads</option><option value="games">Daily games</option>
         </select>
         {(f.kind === "link" || f.kind === "channel") && <input dir="ltr" className={inp} placeholder="https://t.me/..." value={f.url} onChange={(e) => set({ url: e.target.value })} />}
-        {f.kind === "channel" && <input dir="ltr" className={inp} placeholder="@channel أو -100..." value={f.chat_id} onChange={(e) => set({ chat_id: e.target.value })} />}
+        {f.kind === "channel" && <input dir="ltr" className={inp} placeholder="@channel or -100..." value={f.chat_id} onChange={(e) => set({ chat_id: e.target.value })} />}
         {(f.kind === "referral" || f.kind === "ads" || f.kind === "games") && (
-          <label className="block text-xs text-muted-foreground">الهدف<input type="number" className={inp} value={f.target} onChange={(e) => set({ target: Number(e.target.value) })} /></label>
+          <label className="block text-xs text-muted-foreground">Target<input type="number" className={inp} value={f.target} onChange={(e) => set({ target: Number(e.target.value) })} /></label>
         )}
-        <label className="block text-xs text-muted-foreground">المكافأة (NOT)<input type="number" className={inp} value={f.reward} onChange={(e) => set({ reward: Number(e.target.value) })} /></label>
-        <label className="block text-xs text-muted-foreground">الترتيب<input type="number" className={inp} value={f.sort} onChange={(e) => set({ sort: Number(e.target.value) })} /></label>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.active} onChange={(e) => set({ active: e.target.checked })} />مفعّلة</label>
-        <PillButton className="w-full" onClick={() => act(() => adminSaveTask({ data: { initData, id: edit.id, task: { ...f, url: f.url || null, chat_id: f.chat_id || null, description: f.description || null } } }), () => "تم الحفظ").then((r) => r && setEdit(null))}>حفظ</PillButton>
+        <label className="block text-xs text-muted-foreground">Reward (NOT)<input type="number" className={inp} value={f.reward} onChange={(e) => set({ reward: Number(e.target.value) })} /></label>
+        <label className="block text-xs text-muted-foreground">Sort order<input type="number" className={inp} value={f.sort} onChange={(e) => set({ sort: Number(e.target.value) })} /></label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.active} onChange={(e) => set({ active: e.target.checked })} />Active</label>
+        <PillButton className="w-full" onClick={() => act(() => adminSaveTask({ data: { initData, id: edit.id, task: { ...f, url: f.url || null, chat_id: f.chat_id || null, description: f.description || null } } }), () => "Saved").then((r) => r && setEdit(null))}>Save</PillButton>
       </GlassCard>
     );
   }
 
   return (
     <div className="space-y-2.5">
-      <PillButton tone="success" className="flex w-full items-center justify-center gap-2" onClick={() => setEdit({ f: EMPTY })}><Plus className="h-4 w-4" />مهمة جديدة</PillButton>
+      <PillButton tone="success" className="flex w-full items-center justify-center gap-2" onClick={() => setEdit({ f: EMPTY })}><Plus className="h-4 w-4" />New task</PillButton>
       {(data ?? []).map((t) => (
         <GlassCard key={t.id} className="flex items-center gap-3 p-3">
           <div className="min-w-0 flex-1">
@@ -172,7 +172,7 @@ function TasksAdmin({ initData }: { initData: string }) {
             <p className="text-xs text-muted-foreground">{t.kind} · {t.target} · +{fmt(t.reward)} NOT</p>
           </div>
           <button aria-label="edit" onClick={() => setEdit({ id: t.id, f: { title: t.title, description: t.description ?? "", kind: t.kind as TaskForm["kind"], url: t.url ?? "", chat_id: t.chat_id ?? "", target: t.target, reward: t.reward, icon: t.icon, active: t.active, sort: t.sort } })}><Pencil className="h-4 w-4 text-primary" /></button>
-          <button aria-label="delete" onClick={() => confirm("حذف المهمة؟") && act(() => adminDeleteTask({ data: { initData, id: t.id } }), () => "تم الحذف")}><Trash2 className="h-4 w-4 text-destructive" /></button>
+          <button aria-label="delete" onClick={() => confirm("Delete this task?") && act(() => adminDeleteTask({ data: { initData, id: t.id } }), () => "Deleted")}><Trash2 className="h-4 w-4 text-destructive" /></button>
         </GlassCard>
       ))}
     </div>

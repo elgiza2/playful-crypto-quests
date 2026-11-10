@@ -11,10 +11,10 @@ import { showAd } from "@/lib/telegram";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "NotRig — عدّن Notcoin من تيليجرام" },
-      { name: "description", content: "عدّن عملة NOT مجانًا، أكمل المهام، العب واربح داخل تيليجرام." },
-      { property: "og:title", content: "NotRig — عدّن Notcoin" },
-      { property: "og:description", content: "تعدين NOT داخل تيليجرام بتصميم زجاجي نظيف." },
+      { title: "NotRig — Mine Notcoin in Telegram" },
+      { name: "description", content: "Mine NOT for free, complete tasks, play and earn inside Telegram." },
+      { property: "og:title", content: "NotRig — Mine Notcoin" },
+      { property: "og:description", content: "Mine NOT inside Telegram." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/")({
 });
 
 function MinePage() {
-  return <AppShell title="مرحبًا بك"><Mine /></AppShell>;
+  return <AppShell title="Welcome back"><Mine /></AppShell>;
 }
 
 function Mine() {
@@ -52,7 +52,7 @@ function Mine() {
       await showAd();
       await recordAd({ data: { initData, purpose: "mining" } });
       return startMining({ data: { initData } });
-    }, () => "بدأت جلسة التعدين ⛏️");
+    }, () => "Mining started");
     setBusy(false);
   };
   const claim = async () => {
@@ -63,7 +63,7 @@ function Mine() {
   const adReward = async () => {
     setBusy(true);
     await act(async () => { await showAd(); return recordAd({ data: { initData, purpose: "reward" } }); },
-      (r) => (r.reward ? `+${r.reward} NOT` : "شكرًا للمشاهدة"));
+      (r) => (r.reward ? `+${r.reward} NOT` : "Thanks for watching"));
     setBusy(false);
   };
 
@@ -72,7 +72,7 @@ function Mine() {
   return (
     <div className="space-y-4">
       <GlassCard className="flex flex-col items-center pb-6 pt-6">
-        <p className="text-xs font-semibold text-muted-foreground">رصيدك</p>
+        <p className="text-xs font-semibold text-muted-foreground">Your balance</p>
         <p className="tabular mt-1 text-4xl font-bold tracking-tight">{fmt(me.balance, 3)} <span className="text-lg text-muted-foreground">NOT</span></p>
         {price?.usd ? <p dir="ltr" className="tabular mt-1 text-xs text-muted-foreground">≈ ${fmt(me.balance * price.usd, 4)} · 1 NOT = ${price.usd.toFixed(6)}</p> : null}
 
@@ -86,33 +86,33 @@ function Mine() {
           <div className="glass absolute inset-8 flex flex-col items-center justify-center rounded-full">
             <img src={NOT_ICON} alt="NOT" className="mb-2 h-14 w-14 rounded-full" />
             <p className="tabular text-2xl font-bold">{fmt(mined, 4)}</p>
-            <p className="text-xs text-muted-foreground">{running ? `${hh}:${mm}:${ss}` : finished ? "جاهز للاستلام" : "متوقف"}</p>
+            <p className="text-xs text-muted-foreground">{running ? `${hh}:${mm}:${ss}` : finished ? "Ready to claim" : "Idle"}</p>
           </div>
         </div>
 
         {finished ? (
-          <PillButton tone="success" className="w-full py-4 text-base" onClick={claim} disabled={busy}>استلم {fmt(mined, 3)} NOT</PillButton>
+          <PillButton tone="success" className="w-full py-4 text-base" onClick={claim} disabled={busy}>Claim {fmt(mined, 3)} NOT</PillButton>
         ) : running ? (
-          <PillButton tone="ghost" className="w-full py-4 text-base" disabled>التعدين يعمل…</PillButton>
+          <PillButton tone="ghost" className="w-full py-4 text-base" disabled>Mining in progress…</PillButton>
         ) : (
           <PillButton className="flex w-full items-center justify-center gap-2 py-4 text-base" onClick={start} disabled={busy}>
-            <Play className="h-4 w-4" /> شاهد إعلانًا وابدأ التعدين
+            <Play className="h-4 w-4" /> Watch ad & start mining
           </PillButton>
         )}
       </GlassCard>
 
       <div className="grid grid-cols-3 gap-3">
-        <Stat icon={<Zap className="h-4 w-4 text-warning" />} label="السرعة" value={`${fmt(me.rate, 2)}/س`} />
-        <Stat icon={<Clock className="h-4 w-4 text-primary" />} label="الجلسة" value={`${SESSION_HOURS} ساعات`} />
-        <Stat icon={<TrendingUp className="h-4 w-4 text-success" />} label="المُعدَّن" value={fmt(me.totalMined, 1)} />
+        <Stat icon={<Zap className="h-4 w-4 text-warning" />} label="Speed" value={`${fmt(me.rate, 2)}/h`} />
+        <Stat icon={<Clock className="h-4 w-4 text-primary" />} label="Session" value={`${SESSION_HOURS}h`} />
+        <Stat icon={<TrendingUp className="h-4 w-4 text-success" />} label="Mined" value={fmt(me.totalMined, 1)} />
       </div>
 
       <GlassCard className="flex items-center justify-between gap-3">
         <div>
-          <p className="font-bold">إعلان سريع = +{AD_REWARD} NOT</p>
-          <p className="text-xs text-muted-foreground">{Math.min(me.adsToday, AD_DAILY_CAP)}/{AD_DAILY_CAP} اليوم</p>
+          <p className="font-bold">Quick ad = +{AD_REWARD} NOT</p>
+          <p className="text-xs text-muted-foreground">{Math.min(me.adsToday, AD_DAILY_CAP)}/{AD_DAILY_CAP}today</p>
         </div>
-        <PillButton tone="warm" onClick={adReward} disabled={busy || me.adsToday >= AD_DAILY_CAP}>شاهد</PillButton>
+        <PillButton tone="warm" onClick={adReward} disabled={busy || me.adsToday >= AD_DAILY_CAP}>Watch</PillButton>
       </GlassCard>
     </div>
   );

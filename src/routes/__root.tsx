@@ -83,10 +83,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" },
-      { title: "NotRig — تعدين Notcoin" },
-      { name: "description", content: "عدّن عملة NOT داخل تيليجرام." },
-      { property: "og:title", content: "NotRig — تعدين Notcoin" },
-      { property: "og:description", content: "عدّن عملة NOT داخل تيليجرام." },
+      { title: "NotRig — Mine Notcoin" },
+      { name: "description", content: "Mine Notcoin (NOT) inside Telegram." },
+      { property: "og:title", content: "NotRig — Mine Notcoin" },
+      { property: "og:description", content: "Mine Notcoin (NOT) inside Telegram." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -110,7 +110,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="en">
       <head>
         <HeadContent />
       </head>

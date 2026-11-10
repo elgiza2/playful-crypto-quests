@@ -5,11 +5,11 @@ import { useMe } from "@/hooks/use-app";
 import { NOT_ICON, fmt } from "@/lib/economy";
 
 const TABS = [
-  { to: "/", label: "التعدين", icon: Pickaxe },
-  { to: "/tasks", label: "المهام", icon: ListChecks },
-  { to: "/games", label: "الألعاب", icon: Gamepad2 },
-  { to: "/servers", label: "السيرفرات", icon: Server },
-  { to: "/wallet", label: "السحب", icon: Wallet },
+  { to: "/", label: "Mine", icon: Pickaxe },
+  { to: "/tasks", label: "Tasks", icon: ListChecks },
+  { to: "/games", label: "Games", icon: Gamepad2 },
+  { to: "/servers", label: "Servers", icon: Server },
+  { to: "/wallet", label: "Wallet", icon: Wallet },
 ] as const;
 
 export function AppShell({ children, title }: { children: ReactNode; title: string }) {
@@ -17,7 +17,7 @@ export function AppShell({ children, title }: { children: ReactNode; title: stri
   const path = useRouterState({ select: (s) => s.location.pathname });
 
   return (
-    <div dir="rtl" className="mx-auto min-h-dvh max-w-md px-4 pb-32 pt-4">
+    <div className="mx-auto min-h-dvh max-w-md px-4 pb-32 pt-4">
       <header className="mb-5 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {me?.photo ? (
@@ -39,8 +39,8 @@ export function AppShell({ children, title }: { children: ReactNode; title: stri
       {initData === "" ? (
         <div className="glass animate-float-up rounded-3xl p-8 text-center">
           <img src="/images/notrig-avatar.jpg" alt="NotRig" width={96} height={96} className="mx-auto mb-4 h-24 w-24 rounded-3xl" />
-          <h1 className="text-xl font-bold">افتح التطبيق من تيليجرام</h1>
-          <p className="mt-2 text-sm text-muted-foreground">التطبيق يعمل داخل بوت تيليجرام فقط.</p>
+          <h1 className="text-xl font-bold">Open the app in Telegram</h1>
+          <p className="mt-2 text-sm text-muted-foreground">NotRig runs inside the Telegram bot only.</p>
         </div>
       ) : isLoading || !me ? (
         <div className="space-y-3">
