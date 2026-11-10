@@ -3,6 +3,19 @@ import { tg, appUrl, botUsername, type TgUser } from "./tg.server";
 import { OWNER_USERNAMES, REF_BONUS, fmt, NOT_JETTON } from "./economy";
 
 const db = supabaseAdmin;
+/* Custom emoji (packs Des_Ch_9722f_by_TgEmodziBot + TgAndroidIcons). Falls back to the plain emoji when unsupported. */
+const CE: Record<string, string> = {
+  "🚀": "6021717412267693268", "💰": "6021669136835286384", "👑": "6021566418397435020", "✅": "6021678242165952942",
+  "🎁": "6032937473162614352", "📰": "5886506997066502636", "👤": "5771887475421090729", "⭐️": "6021614406067035634",
+  "▶️": "6021808207876330558", "🟢": "6021796787558290441", "📊": "5877485980901971030", "💫": "6021599511120450158",
+  "🔗": "5877465816030515018",
+};
+const e = (ch: string) => (CE[ch] ? `<tg-emoji emoji-id="${CE[ch]}">${ch}</tg-emoji>` : ch);
+const btn = (text: string, ch: string, extra: Record<string, unknown>, style: "primary" | "success" | "danger") =>
+  ({ text, style, ...(CE[ch] ? { icon_custom_emoji_id: CE[ch] } : {}), ...extra });
+export const COMMUNITY_URL = "https://t.me/shroaioo";
+export const COMMUNITY_CHAT = "@shroaioo";
+
 const esc = (s: string) => s.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!);
 
 /** Upserts a Telegram user; credits the inviter once on first creation. */
@@ -37,7 +50,7 @@ export async function ensureUser(u: TgUser, refParam?: string, fromBot = false) 
       }).eq("tg_id", referrer);
       await tg("sendMessage", {
         chat_id: referrer, parse_mode: "HTML",
-        text: `<b>🎉 A new friend joined with your link!</b>\n\n<b>${esc(u.first_name ?? "Friend")}</b> just started mining\n<b>+${REF_BONUS} NOT</b> added to your balance`,
+        text: `<b>${e("💫")} A new friend joined with your link!</b>\n\n<b>${esc(u.first_name ?? "Friend")}</b> just started mining\n<b>+${REF_BONUS} NOT</b> added to your balance`,
       }).catch(() => {});
     }
   }
@@ -56,14 +69,11 @@ export async function notifyOwners(html: string) {
 
 function mainKeyboard(refLink?: string) {
   const rows: any[] = [
-    [{ text: "⛏️ Start Mining", web_app: { url: appUrl() }, style: "primary" }],
-    [
-      { text: "🎁 Tasks & Rewards", web_app: { url: `${appUrl()}/tasks` }, style: "success" },
-      { text: "🎮 Games", web_app: { url: `${appUrl()}/games` }, style: "danger" },
-    ],
-    [{ text: "📣 News Community", url: "https://t.me/c/3975212380", style: "primary" }],
+    [btn("Start Mining", "🚀", { web_app: { url: appUrl() } }, "primary")],
+    [btn("Tasks & Rewards", "🎁", { web_app: { url: `${appUrl()}/tasks` } }, "success"), btn("Games", "⭐️", { web_app: { url: `${appUrl()}/games` } }, "danger")],
+    [btn("News Community", "📰", { url: COMMUNITY_URL }, "primary")],
   ];
-  if (refLink) rows.push([{ text: "👥 Invite Friends & Earn", url: `https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${encodeURIComponent("⛏️ Mine Notcoin (NOT) for free with me!")}`, style: "success" }]);
+  if (refLink) rows.push([btn("Invite Friends & Earn", "👤", { url: `https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${encodeURIComponent("⛏️ Mine Notcoin (NOT) for free with me!")}` }, "success")]);
   return { inline_keyboard: rows };
 }
 
@@ -89,10 +99,10 @@ export async function handleUpdate(update: any) {
       await tg("sendMessage", {
         chat_id: msg.chat.id, parse_mode: "HTML",
         text:
-          `<b>⛏️ Welcome, ${esc(msg.from.first_name ?? "")}!</b>\n\n` +
+          `<b>${e("👑")} Welcome, ${esc(msg.from.first_name ?? "")}!</b>\n\n` +
           `<b>NotRig lets you mine Notcoin (NOT) — listed on DYOR — right inside Telegram.</b>\n\n` +
-          `<b>▫️ Watch a short ad to start a mining session</b>\n<b>▫️ Complete tasks and play games to earn more</b>\n<b>▫️ Invite friends: +${REF_BONUS} NOT and 10% of their mining</b>\n<b>▫️ Boost your speed with TON-powered servers</b>\n\n` +
-          `<b>🎁 Daily gifts will arrive right here in the chat</b>`,
+          `<b>${e("▶️")} Watch a short ad to start mining</b>\n<b>${e("✅")} Complete tasks & play games to earn more</b>\n<b>${e("👤")} Invite friends: +${REF_BONUS} NOT & 10% of their mining</b>\n<b>${e("🚀")} Boost your speed with TON servers</b>\n\n` +
+          `<b>${e("🎁")} Daily gifts arrive right here in the chat</b>`,
         reply_markup: mainKeyboard(refLink),
       });
       return;
@@ -111,8 +121,8 @@ export async function handleUpdate(update: any) {
       if (res.ok && cq.message) {
         await tg("editMessageText", {
           chat_id: cq.message.chat.id, message_id: cq.message.message_id, parse_mode: "HTML",
-          text: `<b>✅ Gift claimed!</b>\n\n<b>+${fmt(res.amount!)} NOT</b> was added to your balance automatically.`,
-          reply_markup: { inline_keyboard: [[{ text: "⛏️ Open App", web_app: { url: appUrl() }, style: "primary" }]] },
+          text: `<b>${e("✅")} Gift claimed!</b>\n\n<b>+${fmt(res.amount!)} NOT</b> was added to your balance automatically.`,
+          reply_markup: { inline_keyboard: [[btn("Open App", "🚀", { web_app: { url: appUrl() } }, "primary")]] },
         });
       }
     }
@@ -143,6 +153,8 @@ const NEWS = [
   "<b>📈 Stats</b>\n\nTotal mined: <b>${mined} NOT</b>\nPrice: <b>${price}$</b>",
   "<b>💡 Did you know?</b>\n\nEvery invite task gives you an extra bonus on top of the friend reward.",
 ];
+
+const deco = (t: string) => Object.keys(CE).reduce((acc, ch) => acc.split(ch).join(e(ch)), t);
 
 const SLOTS = {
   notify: [8, 13, 19, 22],
@@ -209,11 +221,11 @@ export async function runDueJobs(budget = 25) {
       ]);
       const total = (mined ?? []).reduce((s, u) => s + Number(u.total_mined), 0);
       const idx = (new Date(date).getTime() / 86400000 + n) % NEWS.length;
-      const body = NEWS[Math.floor(idx)]!.replace("${price}", price ? price.toFixed(6) : "—").replace("${users}", fmt(users ?? 0, 0)).replace("${mined}", fmt(total, 0));
+      const body = deco(NEWS[Math.floor(idx)]!).replace("${price}", price ? price.toFixed(6) : "—").replace("${users}", fmt(users ?? 0, 0)).replace("${mined}", fmt(total, 0));
       const bot = await botUsername();
       await tg("sendMessage", {
-        chat_id: process.env["TELEGRAM_COMMUNITY_ID"], parse_mode: "HTML", text: body,
-        reply_markup: { inline_keyboard: [[{ text: "⛏️ Start Mining", url: `https://t.me/${bot}?start=news`, style: "primary" }]] },
+        chat_id: COMMUNITY_CHAT, parse_mode: "HTML", text: body,
+        reply_markup: { inline_keyboard: [[btn("Start Mining", "🚀", { url: `https://t.me/${bot}?start=news` }, "primary")]] },
       });
       await db.from("news_posts").insert({ body });
     }
@@ -221,9 +233,9 @@ export async function runDueJobs(budget = 25) {
 
   const s = latest(SLOTS.notify);
   if (s !== undefined && used < budget) {
-    const text = NOTIFS[(SLOTS.notify.indexOf(s) + new Date(date).getUTCDate()) % NOTIFS.length]!.replace("${REF}", String(REF_BONUS));
+    const text = deco(NOTIFS[(SLOTS.notify.indexOf(s) + new Date(date).getUTCDate()) % NOTIFS.length]!.replace("${REF}", String(REF_BONUS)));
     used += await broadcastBatch(`notify:${date}:${s}`, budget - used, (uid) =>
-      tg("sendMessage", { chat_id: uid, parse_mode: "HTML", text, reply_markup: { inline_keyboard: [[{ text: "⛏️ Open App", web_app: { url: appUrl() }, style: "primary" }]] } }));
+      tg("sendMessage", { chat_id: uid, parse_mode: "HTML", text, reply_markup: { inline_keyboard: [[btn("Open App", "🚀", { web_app: { url: appUrl() } }, "primary")]] } }));
   }
 
   const g = latest(SLOTS.gift);
@@ -233,8 +245,8 @@ export async function runDueJobs(budget = 25) {
       const { data: gift } = await db.from("gifts").insert({ user_id: uid, amount }).select("id").single();
       return tg("sendMessage", {
         chat_id: uid, parse_mode: "HTML",
-        text: `<b>🎁 Your daily gift has arrived!</b>\n\n<b>${amount} NOT</b> is waiting for you.\nTap the button to add it to your balance instantly 👇`,
-        reply_markup: { inline_keyboard: [[{ text: `🎁 Claim ${amount} NOT`, callback_data: `gift:${gift!.id}`, style: "success" }]] },
+        text: `<b>${e("🎁")} Your daily gift has arrived!</b>\n\n<b>${amount} NOT</b> is waiting for you.\nTap the button to add it to your balance instantly 👇`,
+        reply_markup: { inline_keyboard: [[btn(`Claim ${amount} NOT`, "🎁", { callback_data: `gift:${gift!.id}` }, "success")]] },
       });
     });
   }
