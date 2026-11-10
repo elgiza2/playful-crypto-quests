@@ -146,7 +146,7 @@ export const listServers = createServerFn({ method: "POST" }).inputValidator((d:
     db.from("user_servers").select("server_id, expires_at").eq("user_id", user.tg_id).gt("expires_at", new Date().toISOString()),
   ]);
   return {
-    servers: (servers ?? []).map((s) => ({ id: s.id, name: s.name, tier: s.tier, price: Number(s.price_ton), rate: Number(s.rate_per_hour), days: s.duration_days })),
+    servers: (servers ?? []).map((s) => ({ id: s.id, name: s.name, image: s.image, tier: s.tier, price: Number(s.price_ton), rate: Number(s.rate_per_hour), days: s.duration_days })),
     owned: (mine ?? []).map((m) => ({ serverId: m.server_id, expiresAt: m.expires_at })),
     address: process.env["TON_PAYMENT_ADDRESS"]!,
   };
