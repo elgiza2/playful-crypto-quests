@@ -1,0 +1,26 @@
+alter table public.servers add column if not exists image text not null default 'server-1';
+update public.servers set active = false;
+insert into public.servers (name, image, tier, price_ton, rate_per_hour, duration_days, sort) values
+ ('Spark Node','spark-node',1,0.2,0.8,30,1),
+ ('Nano Core','nano-core',1,0.4,1.7,30,2),
+ ('Pulse Unit','pulse-unit',1,0.6,2.6,30,3),
+ ('Server Alpha','server-1',1,0.8,3.6,30,4),
+ ('Dawn Blade','dawn-blade',2,1,4.6,30,5),
+ ('Nature Staff','nature-staff',2,1.5,7,30,6),
+ ('Server Beta','server-2',2,2,9.5,30,7),
+ ('Storm Rack','storm-rack',2,2.5,12,30,8),
+ ('Arcane Shield','arcane-shield',3,3,15,30,9),
+ ('Blaze Engine','blaze-engine',3,4,20,30,10),
+ ('Server Gamma','server-3',3,5,26,30,11),
+ ('Storm Axe','storm-axe',3,6,32,30,12),
+ ('Nova Cluster','nova-cluster',4,7.5,40,30,13),
+ ('Vortex Hub','vortex-hub',4,9,49,30,14),
+ ('Phantom Grid','phantom-grid',4,11,61,30,15),
+ ('Server Delta','server-4',4,13,73,30,16),
+ ('Eclipse Vault','eclipse-vault',5,16,92,30,17),
+ ('Hyper Matrix','hyper-matrix',5,20,118,30,18),
+ ('Titan Frame','titan-frame',5,25,150,30,19),
+ ('Omega Tower','omega-tower',6,32,196,30,20),
+ ('Quantum Forge','quantum-forge',6,40,250,30,21),
+ ('Genesis Prime','genesis-prime',6,45,285,30,22),
+ ('Infinity Core','infinity-core',7,50,320,30,23);
