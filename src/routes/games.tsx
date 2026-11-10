@@ -33,7 +33,7 @@ function Games() {
   return (
     <div className="space-y-3">
       <div className="flex items-end justify-between px-1">
-        <h1 className="text-3xl font-extrabold tracking-tight">Games</h1>
+        <span />
         <span className="text-xs text-muted-foreground">{left} rounds left today</span>
       </div>
       <GameTile tone="bg-gradient-primary" icon={<Target className="h-8 w-8" />} title="Coin Rush" desc={`Tap coins for ${RUSH_SECONDS}s`} prize="Up to 3.2 NOT" onPlay={() => setMode("rush")} />
