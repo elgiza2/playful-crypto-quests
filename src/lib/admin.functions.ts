@@ -55,7 +55,7 @@ export const adminSetWithdrawal = createServerFn({ method: "POST" })
     await db.from("withdrawals").update({ status: data.status }).eq("id", w.id);
     if (data.status === "rejected") await db.rpc("add_balance", { _uid: w.user_id, _amount: w.amount });
     const { tg } = await import("./tg.server");
-    await tg("sendMessage", { chat_id: w.user_id, parse_mode: "HTML", text: data.status === "paid" ? `<b>✅ تم إرسال ${w.amount} NOT إلى محفظتك</b>` : `<b>↩️ تم رفض طلب السحب وإرجاع ${w.amount} NOT لرصيدك</b>` }).catch(() => {});
+    await tg("sendMessage", { chat_id: w.user_id, parse_mode: "HTML", text: data.status === "paid" ? `<b>✅ ${w.amount} NOT has been sent to your wallet</b>` : `<b>↩️ Your withdrawal was declined and ${w.amount} NOT returned to your balance</b>` }).catch(() => {});
     return { ok: true };
   });
 
