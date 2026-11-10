@@ -1,20 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronRight, Sparkles, Target } from "lucide-react";
-import { ServerArt } from "@/components/ServerArt";
-import { AppShell, GlassCard, PillButton } from "@/components/AppShell";
+import { Play, RotateCcw } from "lucide-react";
+import { AppShell, PillButton } from "@/components/AppShell";
 import { useAction, useMe } from "@/hooks/use-app";
-import { finishRush, recordAd, startGame } from "@/lib/api.functions";
-import { GAME_DAILY_CAP, NOT_ICON, RUSH_SECONDS, SPIN_PRIZES, fmt, rushReward } from "@/lib/economy";
+import { finishArcade, recordAd, startGame } from "@/lib/api.functions";
+import { ARCADE_MAX_POINTS, ARCADE_REWARD_PER_POINT, GAME_DAILY_CAP, arcadeReward, fmt } from "@/lib/economy";
 import { haptic, showAd, useTelegramBack } from "@/lib/telegram";
 
 export const Route = createFileRoute("/games")({
   head: () => ({
     meta: [
       { title: "Games — NotRig" },
-      { name: "description", content: "Play Coin Rush and Lucky Spin to collect NOT." },
+      { name: "description", content: "Play Stack and Dash to earn NOT." },
       { property: "og:title", content: "Games — NotRig" },
-      { property: "og:description", content: "Quick games with NOT rewards." },
+      { property: "og:description", content: "Arcade games that pay in Notcoin." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -22,192 +21,290 @@ export const Route = createFileRoute("/games")({
   component: () => <AppShell title="Games"><Games /></AppShell>,
 });
 
+type GameId = "stack" | "dash";
+const GAMES: Record<GameId, { title: string; tag: string; how: string }> = {
+  stack: { title: "Stack", tag: "Precision", how: "Tap to drop each glass slab. Line them up perfectly to keep the tower wide." },
+  dash: { title: "Dash", tag: "Reflex", how: "Tap to lift the light orb through the gaps. Don't touch the pillars." },
+};
+const BEST_KEY = (g: GameId) => `notrig-best-${g}`;
+
 function Games() {
   const { data: me, initData } = useMe();
-  const [mode, setMode] = useState<null | "rush" | "spin">(null);
+  const [mode, setMode] = useState<GameId | null>(null);
   const exit = useCallback(() => setMode(null), []);
   useTelegramBack(mode ? exit : null);
   if (!me || !initData) return null;
-  if (mode === "rush") return <Rush initData={initData} />;
-  if (mode === "spin") return <Spin initData={initData} />;
+  if (mode) return <Arcade key={mode} game={mode} initData={initData} />;
   const left = Math.max(0, GAME_DAILY_CAP - me.gamesToday);
   return (
     <div>
-      <h1 className="font-serif-display text-5xl leading-none">Play &amp; earn</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Two quick games. {left} rounds left today.</p>
-      <div className="mt-6 space-y-3">
-        <GameTile n="01" title="Coin Rush" desc={`Tap falling coins for ${RUSH_SECONDS} seconds`} prize="Up to 3.2 NOT" art={<ServerArt tier={4} size={64} />} onPlay={() => setMode("rush")} />
-        <GameTile n="02" title="Lucky Spin" desc="One spin, an instant prize" prize="Up to 5 NOT" art={<ServerArt tier={3} size={64} />} onPlay={() => setMode("spin")} />
+      <h1 className="font-serif-display text-5xl leading-none">Arcade</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{fmt(ARCADE_REWARD_PER_POINT, 2)} NOT per point · {left} rounds left today</p>
+      <div className="mt-6 space-y-4">
+        {(Object.keys(GAMES) as GameId[]).map((g) => (
+          <button key={g} onClick={() => setMode(g)} className="group relative block w-full overflow-hidden rounded-3xl border border-glass-border text-left transition-transform active:scale-[0.98]">
+            <Preview game={g} />
+            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-background via-background/70 to-transparent p-5 pt-16">
+              <div>
+                <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{GAMES[g].tag}</p>
+                <p className="font-serif-display text-4xl leading-none">{GAMES[g].title}</p>
+              </div>
+              <span className="flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background"><Play className="h-4 w-4" fill="currentColor" />Play</span>
+            </div>
+          </button>
+        ))}
       </div>
-      <p className="mt-5 text-xs text-dim">A short ad plays before every round.</p>
+      <p className="mt-5 text-xs text-dim">A short ad plays before every round. Up to {fmt(arcadeReward(ARCADE_MAX_POINTS), 1)} NOT per round.</p>
     </div>
   );
 }
 
-function GameTile({ n, title, desc, prize, art, onPlay }: { n: string; title: string; desc: string; prize: string; art: React.ReactNode; onPlay: () => void }) {
-  return (
-    <button onClick={onPlay} className="glass flex w-full items-center gap-4 rounded-2xl p-4 text-left transition-transform active:scale-[0.98]">
-      <div className="shrink-0">{art}</div>
-      <div className="min-w-0 flex-1">
-        <p className="tabular text-[11px] text-dim">{n}</p>
-        <p className="font-serif-display text-2xl leading-tight">{title}</p>
-        <p className="text-xs text-muted-foreground">{desc}</p>
-      </div>
-      <div className="flex flex-col items-end gap-2">
-        <span className="tabular whitespace-nowrap text-[11px] text-muted-foreground">{prize}</span>
-        <span className="rounded-lg bg-gradient-primary px-3 py-1.5 text-xs font-bold text-primary-foreground">Play</span>
-      </div>
-    </button>
-  );
+/* ---------- Animated card previews (attract mode) ---------- */
+function Preview({ game }: { game: GameId }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const cv = ref.current!; const ctx = cv.getContext("2d")!;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+    let raf = 0;
+    const loop = (t: number) => {
+      ctx.clearRect(0, 0, W, H);
+      bg(ctx, W, H, t / 1000);
+      if (game === "stack") {
+        for (let i = 0; i < 9; i++) {
+          const w = 150 - i * 6, y = H - 26 - i * 20, x = W / 2 - w / 2 + (i === 8 ? Math.sin(t / 500) * 70 : 0);
+          slab(ctx, x, y, w, 18, 200 + i * 14);
+        }
+      } else {
+        const sp = t / 12;
+        for (let i = 0; i < 4; i++) {
+          const x = ((i * 130 - sp) % 520 + 520) % 520 - 40, gy = 70 + Math.sin(i * 2.1) * 30;
+          pillar(ctx, x, 0, 34, gy, i); pillar(ctx, x, gy + 90, 34, H - gy - 90, i);
+        }
+        orb(ctx, W * 0.3, H / 2 + Math.sin(t / 300) * 30, 11);
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [game]);
+  return <canvas ref={ref} className="block h-52 w-full" />;
 }
 
-function useStartRound(initData: string) {
+/* ---------- Shared drawing ---------- */
+function bg(ctx: CanvasRenderingContext2D, W: number, H: number, t: number) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#1b1b22"); g.addColorStop(1, "#111114");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 40; i++) {
+    const x = (i * 97.3) % W, y = (i * 53.7 + t * (4 + (i % 3) * 3)) % H;
+    ctx.fillStyle = `rgba(255,255,255,${0.08 + (i % 4) * 0.05})`;
+    ctx.fillRect(x, H - y, 1.2, 1.2);
+  }
+}
+function slab(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, hue: number, glow = 0) {
+  const g = ctx.createLinearGradient(x, y, x + w, y + h);
+  g.addColorStop(0, `hsla(${hue},90%,70%,0.95)`); g.addColorStop(1, `hsla(${hue + 40},90%,58%,0.95)`);
+  ctx.save();
+  if (glow) { ctx.shadowColor = `hsla(${hue},100%,70%,${glow})`; ctx.shadowBlur = 24; }
+  ctx.fillStyle = g; roundRect(ctx, x, y, w, h, 4); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(x + 3, y + 2, Math.max(0, w - 6), 2);
+}
+function pillar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, i: number) {
+  if (h <= 0) return;
+  const g = ctx.createLinearGradient(x, 0, x + w, 0);
+  g.addColorStop(0, "rgba(255,255,255,0.05)"); g.addColorStop(0.5, "rgba(255,255,255,0.16)"); g.addColorStop(1, "rgba(255,255,255,0.04)");
+  ctx.fillStyle = g; roundRect(ctx, x, y, w, h, 8); ctx.fill();
+  ctx.strokeStyle = `hsla(${190 + i * 40},90%,70%,0.6)`; ctx.lineWidth = 1.2; roundRect(ctx, x, y, w, h, 8); ctx.stroke();
+}
+function orb(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3.2);
+  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.25, "rgba(150,220,255,0.9)"); g.addColorStop(1, "rgba(120,140,255,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 3.2, 0, Math.PI * 2); ctx.fill();
+}
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath(); ctx.moveTo(x + rr, y); ctx.arcTo(x + w, y, x + w, y + h, rr); ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr); ctx.arcTo(x, y, x + w, y, rr); ctx.closePath();
+}
+
+/* ---------- Round flow ---------- */
+function Arcade({ game, initData }: { game: GameId; initData: string }) {
   const act = useAction();
-  return (game: "rush" | "spin") =>
-    act(async () => {
+  const [phase, setPhase] = useState<"ready" | "playing" | "over">("ready");
+  const [session, setSession] = useState<string | null>(null);
+  const [score, setScore] = useState(0);
+  const [result, setResult] = useState<{ reward: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [best, setBest] = useState(0);
+  useEffect(() => { setBest(Number(localStorage.getItem(BEST_KEY(game)) || 0)); }, [game]);
+
+  const begin = async () => {
+    setBusy(true);
+    const r = await act(async () => {
       await showAd();
       await recordAd({ data: { initData, purpose: "game" } });
       return startGame({ data: { initData, game } });
     });
-}
-
-type Coin = { id: number; x: number; y: number; born: number };
-
-function Rush({ initData }: { initData: string }) {
-  const start = useStartRound(initData);
-  const act = useAction();
-  const [session, setSession] = useState<string | null>(null);
-  const [time, setTime] = useState(RUSH_SECONDS);
-  const [score, setScore] = useState(0);
-  const [coins, setCoins] = useState<Coin[]>([]);
-  const [pops, setPops] = useState<{ id: number; x: number; y: number }[]>([]);
-  const [result, setResult] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
-  const idRef = useRef(0);
-  const scoreRef = useRef(0);
-
-  useEffect(() => {
-    if (!session) return;
-    const t = setInterval(() => setTime((v) => v - 1), 1000);
-    const s = setInterval(() => {
-      const now = Date.now();
-      setCoins((c) => [...c.filter((x) => now - x.born < 1400), { id: ++idRef.current, x: 6 + Math.random() * 74, y: 6 + Math.random() * 74, born: now }]);
-    }, 380);
-    return () => { clearInterval(t); clearInterval(s); };
-  }, [session]);
-
-  useEffect(() => {
-    if (session && time <= 0) {
-      const sid = session; setSession(null); setCoins([]);
-      act(() => finishRush({ data: { initData, sessionId: sid, score: scoreRef.current } }), () => "ok").then((r) => setResult(r?.reward ?? 0));
-    }
-  }, [time, session]);
-
-  const begin = async () => {
-    setBusy(true);
-    const r = await start("rush");
     setBusy(false);
-    if (!r) return;
-    scoreRef.current = 0; setScore(0); setTime(RUSH_SECONDS); setResult(null); setSession(r.sessionId);
+    if (r) { setSession(r.sessionId); setScore(0); setResult(null); setPhase("playing"); }
   };
-
-  const tap = (c: Coin) => {
-    haptic("light");
-    scoreRef.current++; setScore(scoreRef.current);
-    setCoins((cs) => cs.filter((x) => x.id !== c.id));
-    setPops((p) => [...p.slice(-6), { id: c.id, x: c.x, y: c.y }]);
+  const over = async (final: number) => {
+    setPhase("over"); haptic("error");
+    if (final > best) { setBest(final); localStorage.setItem(BEST_KEY(game), String(final)); }
+    if (!session) return;
+    const r = await act(() => finishArcade({ data: { initData, sessionId: session, game, score: final } }));
+    if (r) setResult({ reward: r.reward });
   };
 
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3">
-        <GlassCard className="p-3 text-center"><p className="text-[11px] uppercase tracking-widest text-muted-foreground">Score</p><p className="tabular text-2xl font-extrabold">{score}</p></GlassCard>
-        <GlassCard className="p-3 text-center"><p className="text-[11px] uppercase tracking-widest text-muted-foreground">Reward</p><p className="tabular text-2xl font-extrabold">{fmt(rushReward(score))}</p></GlassCard>
+    <div>
+      <div className="mb-3 flex items-end justify-between">
+        <div>
+          <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{GAMES[game].tag}</p>
+          <p className="font-serif-display text-4xl leading-none">{GAMES[game].title}</p>
+        </div>
+        <div className="text-right">
+          <p className="tabular text-4xl font-semibold leading-none">{score}</p>
+          <p className="tabular text-[11px] text-muted-foreground">Best {best}</p>
+        </div>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full bg-gradient-primary transition-all duration-1000 ease-linear" style={{ width: `${session ? (time / RUSH_SECONDS) * 100 : 0}%` }} />
-      </div>
-      <div className="glass relative h-[440px] touch-none select-none overflow-hidden rounded-[28px]">
-        {coins.map((c) => (
-          <button key={c.id} aria-label="coin" className="animate-pop absolute h-16 w-16" style={{ left: `${c.x}%`, top: `${c.y}%` }} onPointerDown={() => tap(c)}>
-            <img src={NOT_ICON} alt="" draggable={false} className="h-full w-full rounded-full ring-2 ring-glass-border shadow-xl" />
-          </button>
-        ))}
-        {pops.map((p) => (
-          <span key={`p${p.id}`} className="pointer-events-none absolute animate-float-up text-lg font-extrabold text-success" style={{ left: `${p.x + 4}%`, top: `${p.y - 4}%` }}>+1</span>
-        ))}
-        {!session && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-8 text-center">
-            {result !== null ? (
+      <div className="relative overflow-hidden rounded-3xl border border-glass-border">
+        {phase === "playing" && session
+          ? (game === "stack" ? <StackGame onScore={setScore} onOver={over} /> : <DashGame onScore={setScore} onOver={over} />)
+          : <Preview game={game} />}
+        {phase !== "playing" && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/60 p-6 text-center backdrop-blur-sm">
+            {phase === "over" ? (
               <>
-                <p className="text-xs uppercase tracking-widest text-muted-foreground">You earned</p>
-                <p className="text-gradient text-5xl font-extrabold">+{fmt(result)}</p>
-                <p className="text-sm text-muted-foreground">NOT · score {score}</p>
+                <p className="text-xs uppercase tracking-widest text-muted-foreground">Round over</p>
+                <p className="font-serif-display mt-1 text-6xl">{score}</p>
+                <p className="tabular mt-1 text-sm text-muted-foreground">{result ? `+${fmt(result.reward, 2)} NOT added` : "Saving…"}</p>
               </>
             ) : (
-              <>
-                <div className="flex h-20 w-20 items-center justify-center rounded-[24px] bg-gradient-primary text-primary-foreground shadow-lg"><Target className="h-9 w-9" /></div>
-                <p className="text-xl font-extrabold">Coin Rush</p>
-                <p className="text-sm text-muted-foreground">Tap as many coins as you can in {RUSH_SECONDS} seconds.</p>
-              </>
+              <p className="max-w-[260px] text-sm text-muted-foreground">{GAMES[game].how}</p>
             )}
-            <PillButton onClick={begin} disabled={busy} className="w-full max-w-xs py-4">{result !== null ? "Play again" : "Play"}</PillButton>
+            <PillButton className="mt-5 flex items-center gap-2 px-6" onClick={begin} disabled={busy}>
+              {phase === "over" ? <RotateCcw className="h-4 w-4" /> : <Play className="h-4 w-4" fill="currentColor" />}
+              {phase === "over" ? "Play again" : "Watch ad & play"}
+            </PillButton>
           </div>
         )}
       </div>
+      <p className="mt-3 text-center text-xs text-dim">{fmt(ARCADE_REWARD_PER_POINT, 2)} NOT per point, up to {ARCADE_MAX_POINTS} points per round</p>
     </div>
   );
 }
 
-function Spin({ initData }: { initData: string }) {
-  const start = useStartRound(initData);
-  const [angle, setAngle] = useState(0);
-  const [spinning, setSpinning] = useState(false);
-  const [won, setWon] = useState<number | null>(null);
-  const n = SPIN_PRIZES.length;
-  const seg = 360 / n;
+function useCanvas(draw: (ctx: CanvasRenderingContext2D, W: number, H: number, dt: number, t: number) => boolean | void, onTap: () => void) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const drawRef = useRef(draw); drawRef.current = draw;
+  const tapRef = useRef(onTap); tapRef.current = onTap;
+  useEffect(() => {
+    const cv = ref.current!; const ctx = cv.getContext("2d")!;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+    let raf = 0, last = performance.now(), stop = false;
+    const loop = (t: number) => {
+      const dt = Math.min((t - last) / 16.67, 3); last = t;
+      if (drawRef.current(ctx, W, H, dt, t / 1000) === false) stop = true;
+      if (!stop) raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    const tap = (e: PointerEvent) => { e.preventDefault(); tapRef.current(); };
+    cv.addEventListener("pointerdown", tap);
+    return () => { cancelAnimationFrame(raf); cv.removeEventListener("pointerdown", tap); };
+  }, []);
+  return ref;
+}
 
-  const go = async () => {
-    setWon(null); setSpinning(true);
-    const r = await start("spin");
-    if (!r) { setSpinning(false); return; }
-    const target = 360 * 7 + (360 - (r.prizeIndex * seg + seg / 2));
-    setAngle((a) => a - (a % 360) + target);
-    setTimeout(() => { setSpinning(false); setWon(r.reward); haptic("success"); }, 4600);
-  };
+/* ---------- Stack ---------- */
+type Slab = { x: number; w: number; hue: number };
+function StackGame({ onScore, onOver }: { onScore: (n: number) => void; onOver: (n: number) => void }) {
+  const st = useRef({ init: false, tower: [] as Slab[], cur: { x: 0, w: 0, hue: 200 }, dir: 1, speed: 2.2, cam: 0, falling: [] as { x: number; y: number; w: number; vy: number; hue: number }[], flash: 0, dead: false, score: 0, W: 0 });
+  const SH = 22;
+  const ref = useCanvas((ctx, W, H, dt, t) => {
+    const s = st.current;
+    if (!s.init) { s.init = true; s.W = W; const w = W * 0.55; s.tower = [{ x: W / 2 - w / 2, w, hue: 200 }]; s.cur = { x: 0, w, hue: 214 }; }
+    if (!s.dead) {
+      s.cur.x += s.dir * s.speed * dt;
+      if (s.cur.x + s.cur.w > W + 10) s.dir = -1; if (s.cur.x < -10) s.dir = 1;
+    }
+    const target = Math.max(0, (s.tower.length - 9) * SH);
+    s.cam += (target - s.cam) * 0.1 * dt;
+    bg(ctx, W, H, t);
+    const base = H - 30 + s.cam;
+    s.tower.forEach((b, i) => slab(ctx, b.x, base - i * SH, b.w, SH - 2, b.hue, i === s.tower.length - 1 ? s.flash : 0));
+    if (!s.dead) slab(ctx, s.cur.x, base - s.tower.length * SH, s.cur.w, SH - 2, s.cur.hue, 0.5);
+    s.falling = s.falling.filter((f) => f.y < H + 50);
+    for (const f of s.falling) { f.vy += 0.5 * dt; f.y += f.vy * dt; ctx.globalAlpha = 0.7; slab(ctx, f.x, f.y, f.w, SH - 2, f.hue); ctx.globalAlpha = 1; }
+    s.flash = Math.max(0, s.flash - 0.03 * dt);
+    return !(s.dead && s.falling.length === 0);
+  }, () => {
+    const s = st.current; if (s.dead) return;
+    const top = s.tower[s.tower.length - 1]!;
+    const y = (H0: number) => H0;
+    void y;
+    const diff = s.cur.x - top.x;
+    if (Math.abs(diff) < 5) {
+      s.cur.x = top.x; s.flash = 1; haptic("success");
+    } else {
+      const left = Math.max(s.cur.x, top.x), right = Math.min(s.cur.x + s.cur.w, top.x + top.w);
+      const ow = right - left;
+      const baseY = 0; void baseY;
+      if (ow <= 0) {
+        s.dead = true;
+        s.falling.push({ x: s.cur.x, y: 0, w: s.cur.w, vy: 0, hue: s.cur.hue });
+        // place fall from current row position
+        const canvasH = (ref.current?.clientHeight ?? 520);
+        s.falling[s.falling.length - 1]!.y = canvasH - 30 + s.cam - s.tower.length * SH;
+        onOver(s.score); return;
+      }
+      const canvasH = (ref.current?.clientHeight ?? 520);
+      const rowY = canvasH - 30 + s.cam - s.tower.length * SH;
+      const cutX = diff > 0 ? right : s.cur.x, cutW = s.cur.w - ow;
+      s.falling.push({ x: cutX, y: rowY, w: cutW, vy: 0, hue: s.cur.hue });
+      s.cur.x = left; s.cur.w = ow; haptic("light");
+    }
+    s.tower.push({ ...s.cur });
+    s.score++; onScore(s.score);
+    s.speed = Math.min(6, 2.2 + s.score * 0.12);
+    s.cur = { x: s.dir > 0 ? -s.cur.w + 10 : s.W - 10, w: s.cur.w, hue: (s.cur.hue + 12) % 360 };
+  });
+  return <canvas ref={ref} className="block h-[520px] w-full touch-none" />;
+}
 
-  const gradient = SPIN_PRIZES.map((_, i) => `${i % 2 ? "oklch(1 0 0 / 0.06)" : "oklch(1 0 0 / 0.14)"} ${i * seg}deg ${(i + 1) * seg}deg`).join(",");
-
-  return (
-    <div className="space-y-4">
-      <GlassCard className="flex flex-col items-center gap-6 py-8">
-        <div className="relative h-72 w-72">
-          <div className="absolute -top-3 left-1/2 z-10 h-0 w-0 -translate-x-1/2 border-x-[11px] border-t-[18px] border-x-transparent border-t-primary drop-shadow-lg" />
-          <div className="absolute inset-0 rounded-full bg-gradient-pink opacity-40 blur-2xl" />
-          <div className="relative h-full w-full rounded-full ring-1 ring-glass-border"
-            style={{ background: `conic-gradient(${gradient})`, transform: `rotate(${angle}deg)`, transition: "transform 4.4s cubic-bezier(0.12,0.9,0.18,1)" }}>
-            {SPIN_PRIZES.map((p, i) => (
-              <div key={i} className="absolute inset-0 flex justify-center pt-6" style={{ transform: `rotate(${i * seg + seg / 2}deg)` }}>
-                <span className="tabular text-base font-extrabold">{p}</span>
-              </div>
-            ))}
-            {SPIN_PRIZES.map((_, i) => (
-              <div key={`l${i}`} className="absolute left-1/2 top-0 h-1/2 w-px origin-bottom bg-glass-border" style={{ transform: `rotate(${i * seg}deg)` }} />
-            ))}
-          </div>
-          <div className="glass absolute inset-[36%] flex items-center justify-center rounded-full">
-            <img src={NOT_ICON} alt="" className="h-12 w-12 rounded-full" />
-          </div>
-        </div>
-        <div className="h-12 text-center">
-          {won !== null ? (
-            <p className="animate-pop text-gradient text-4xl font-extrabold">+{won} NOT</p>
-          ) : (
-            <p className="text-sm text-muted-foreground">{spinning ? "Spinning…" : "Win up to 5 NOT"}</p>
-          )}
-        </div>
-        <PillButton tone="pink" onClick={go} disabled={spinning} className="w-full py-4">{won !== null ? "Spin again" : "Spin"}</PillButton>
-      </GlassCard>
-    </div>
-  );
+/* ---------- Dash ---------- */
+function DashGame({ onScore, onOver }: { onScore: (n: number) => void; onOver: (n: number) => void }) {
+  const st = useRef({ y: 0, vy: 0, started: false, pipes: [] as { x: number; gap: number; passed: boolean; i: number }[], n: 0, dead: false, score: 0, trail: [] as { x: number; y: number }[], deadT: 0 });
+  const GAP = 150, PW = 46;
+  const ref = useCanvas((ctx, W, H, dt, t) => {
+    const s = st.current;
+    if (!s.y) { s.y = H / 2; for (let i = 0; i < 3; i++) s.pipes.push({ x: W + 60 + i * 200, gap: 100 + Math.random() * (H - 200 - GAP), passed: false, i: s.n++ }); }
+    const speed = 2.6 + Math.min(2, s.score * 0.06);
+    if (s.started && !s.dead) {
+      s.vy += 0.42 * dt; s.y += s.vy * dt;
+      for (const p of s.pipes) {
+        p.x -= speed * dt;
+        if (!p.passed && p.x + PW < W * 0.3) { p.passed = true; s.score++; onScore(s.score); haptic("light"); }
+      }
+      if (s.pipes[0]!.x < -PW) { s.pipes.shift(); const lx = s.pipes[s.pipes.length - 1]!.x; s.pipes.push({ x: lx + 200, gap: 70 + Math.random() * (H - 140 - GAP), passed: false, i: s.n++ }); }
+      const ox = W * 0.3, r = 10;
+      const hit = s.y < r || s.y > H - r || s.pipes.some((p) => ox + r > p.x && ox - r < p.x + PW && (s.y - r < p.gap || s.y + r > p.gap + GAP));
+      if (hit) { s.dead = true; onOver(s.score); }
+    }
+    if (s.dead) s.deadT += dt;
+    bg(ctx, W, H, t);
+    for (const p of s.pipes) { pillar(ctx, p.x, -10, PW, p.gap + 10, p.i); pillar(ctx, p.x, p.gap + GAP, PW, H - p.gap - GAP + 10, p.i); }
+    s.trail.push({ x: W * 0.3, y: s.y }); if (s.trail.length > 18) s.trail.shift();
+    s.trail.forEach((p, i) => { ctx.fillStyle = `rgba(150,210,255,${(i / s.trail.length) * 0.25})`; ctx.beginPath(); ctx.arc(p.x - (s.trail.length - i) * speed, p.y, 6 * (i / s.trail.length), 0, Math.PI * 2); ctx.fill(); });
+    orb(ctx, W * 0.3, s.y + (s.started ? 0 : Math.sin(t * 4) * 6), s.dead ? 10 + s.deadT * 2 : 10);
+    if (!s.started) { ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.font = "500 14px Geist, sans-serif"; ctx.textAlign = "center"; ctx.fillText("Tap to start", W / 2, H * 0.75); }
+    return !(s.dead && s.deadT > 30);
+  }, () => {
+    const s = st.current; if (s.dead) return;
+    s.started = true; s.vy = -7.2;
+  });
+  return <canvas ref={ref} className="block h-[520px] w-full touch-none" />;
 }

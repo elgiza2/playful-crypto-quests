@@ -7,7 +7,8 @@ import { useAction, useMe } from "@/hooks/use-app";
 import { checkPayment, createPayment, listServers } from "@/lib/api.functions";
 import { TON_ICON, fmt } from "@/lib/economy";
 import { useTelegramBack } from "@/lib/telegram";
-import { ServerArt } from "@/components/ServerArt";
+const IMAGES = import.meta.glob("@/assets/servers/*.webp", { eager: true, import: "default" }) as Record<string, string>;
+const img = (key: string) => Object.entries(IMAGES).find(([k]) => k.endsWith(`/${key}.webp`))?.[1];
 
 const TonKit = lazy(() => import("@/components/ton/TonKit"));
 
@@ -63,7 +64,7 @@ function Servers() {
     return (
       <div className="space-y-4">
         <GlassCard className="flex flex-col items-center pt-8 text-center">
-          <div className="animate-floaty"><ServerArt tier={(data.servers as Srv[]).findIndex((x) => x.id === sel.id)} size={160} /></div>
+          <img src={img(sel.image)} alt={sel.name} width={384} height={384} className="h-56 w-56 rounded-3xl object-cover" />
           <p className="mt-4 text-2xl font-extrabold">{sel.name}</p>
           <p className="text-sm text-muted-foreground">Tier {sel.tier}</p>
           <div className="mt-5 grid w-full grid-cols-3 gap-2">
@@ -94,12 +95,12 @@ function Servers() {
     <div className="space-y-4">
       <Suspense fallback={null}><TonKit /></Suspense>
       <div className="grid grid-cols-2 gap-3">
-        {(data.servers as Srv[]).map((s, idx) => {
+        {(data.servers as Srv[]).map((s) => {
           const owned = data.owned.some((o) => o.serverId === s.id);
           return (
             <button key={s.id} onClick={() => open(s)} className="glass relative flex flex-col items-start rounded-2xl p-3 text-left transition-transform active:scale-[0.97]">
               {owned && <span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-success" aria-label="Active" />}
-              <div className="self-center py-1"><ServerArt tier={idx} size={84} /></div>
+              <img src={img(s.image)} alt={s.name} width={384} height={384} loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
               <p className="mt-2 font-serif-display text-xl leading-tight">{s.name}</p>
               <p className="tabular text-[11px] text-muted-foreground">+{fmt(s.rate)} NOT / hour</p>
               <div className="hairline my-3 w-full" />

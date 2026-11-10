@@ -213,7 +213,7 @@ export const requestWithdraw = createServerFn({ method: "POST" })
 
 /* ---------- Games ---------- */
 export const startGame = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => Auth.extend({ game: z.enum(["rush", "spin"]) }).parse(d))
+  .inputValidator((d: unknown) => Auth.extend({ game: z.enum(["rush", "spin", "stack", "dash"]) }).parse(d))
   .handler(async ({ data }) => {
     const { db, user } = await ctx(data.initData);
     if (user.games_today >= GAME_DAILY_CAP) throw new Error("Daily game limit reached");
@@ -243,6 +243,21 @@ export const finishRush = createServerFn({ method: "POST" })
     const { data: upd } = await db.from("game_sessions").update({ finished: true, reward }).eq("id", s.id).eq("finished", false).select("id");
     if (upd?.length && reward > 0) await db.rpc("add_balance", { _uid: user.tg_id, _amount: reward });
     return { reward };
+  });
+
+export const finishArcade = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => Auth.extend({ sessionId: z.string().uuid(), game: z.enum(["stack", "dash"]), score: z.number().int().min(0).max(1000) }).parse(d))
+  .handler(async ({ data }) => {
+    const { ARCADE_MIN_MS_PER_POINT, arcadeReward } = await import("./economy");
+    const { db, user } = await ctx(data.initData);
+    const { data: s } = await db.from("game_sessions").select("*").eq("id", data.sessionId).eq("user_id", user.tg_id).eq("game", data.game).single();
+    if (!s || s.finished) throw new Error("Round already finished");
+    const elapsed = Date.now() - new Date(s.started_at).getTime();
+    const score = Math.min(data.score, Math.floor(elapsed / ARCADE_MIN_MS_PER_POINT[data.game]));
+    const reward = arcadeReward(score);
+    const { data: upd } = await db.from("game_sessions").update({ finished: true, reward }).eq("id", s.id).eq("finished", false).select("id");
+    if (upd?.length && reward > 0) await db.rpc("add_balance", { _uid: user.tg_id, _amount: reward });
+    return { reward, score };
   });
 
 export const getNotPrice = createServerFn({ method: "GET" }).handler(async () => {

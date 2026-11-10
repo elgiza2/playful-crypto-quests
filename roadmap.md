@@ -18,3 +18,8 @@
 - [ ] Auto-withdraw NOT from treasury wallet (mnemonic secret)
 - [x] Apply halo design language (dark #151517, Geist/Newsreader, prism light bg)
 - [x] Make animated prism background prominent + touch-reactive
+- [x] Remove page title from header; remove coin in mining ring
+- [x] New bottom nav (new icons, label only when active)
+- [x] Real wow games
+- [x] New server images
+- [x] Servers start at 0.5 TON

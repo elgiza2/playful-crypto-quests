@@ -7,7 +7,6 @@ import { useAction, useMe } from "@/hooks/use-app";
 import { claimMining, getNotPrice, recordAd, startMining } from "@/lib/api.functions";
 import { AD_DAILY_CAP, AD_REWARD, NOT_ICON, SESSION_HOURS, fmt, miningAmount } from "@/lib/economy";
 import { showAd } from "@/lib/telegram";
-import glassCoin from "@/assets/glass-coin.png";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -87,8 +86,7 @@ function Mine() {
             strokeDasharray={C} strokeDashoffset={C * (1 - progress)} className="transition-all duration-1000" />
         </svg>
         <div className="absolute inset-10 flex flex-col items-center justify-center rounded-full border border-glass-border bg-glass backdrop-blur-xl">
-          <img src={glassCoin} alt="" width={1024} height={1024} className={`h-16 w-16 ${running ? "animate-floaty" : "opacity-80"}`} />
-          <p className="tabular mt-2 text-2xl font-semibold">{fmt(mined, 4)}</p>
+          <p className="tabular text-3xl font-semibold">{fmt(mined, 4)}</p>
           <p className="tabular text-[11px] text-muted-foreground">{running ? `${hh}:${mm}:${ss}` : finished ? "Ready to claim" : "Not mining"}</p>
         </div>
       </div>
