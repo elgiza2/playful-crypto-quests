@@ -10,15 +10,15 @@ import { haptic, showAd } from "@/lib/telegram";
 export const Route = createFileRoute("/games")({
   head: () => ({
     meta: [
-      { title: "الألعاب — NotRig" },
-      { name: "description", content: "العب Coin Rush وعجلة الحظ واجمع عملات NOT." },
-      { property: "og:title", content: "الألعاب — NotRig" },
-      { property: "og:description", content: "ألعاب سريعة بمكافآت NOT." },
+      { title: "Games — NotRig" },
+      { name: "description", content: "Play Coin Rush and Lucky Spin to collect NOT." },
+      { property: "og:title", content: "Games — NotRig" },
+      { property: "og:description", content: "Quick games with NOT rewards." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: () => <AppShell title="الألعاب"><Games /></AppShell>,
+  component: () => <AppShell title="Games"><Games /></AppShell>,
 });
 
 function Games() {
@@ -30,10 +30,10 @@ function Games() {
   return (
     <div className="space-y-4">
       <GlassCard className="text-center text-sm text-muted-foreground">
-        قبل كل جولة شاهد إعلانًا قصيرًا · <b className="text-foreground">{me.gamesToday}/{GAME_DAILY_CAP}</b> اليوم
+        Watch a short ad before each round · <b className="text-foreground">{me.gamesToday}/{GAME_DAILY_CAP}</b>today
       </GlassCard>
-      <GameCard tone="bg-gradient-primary" icon={<Target className="h-7 w-7" />} title="Coin Rush" desc={`اضغط على العملات خلال ${RUSH_SECONDS} ثانية · حتى 3.2 NOT`} onPlay={() => setMode("rush")} />
-      <GameCard tone="bg-gradient-warm" icon={<Sparkles className="h-7 w-7" />} title="عجلة الحظ" desc="لفّة واحدة · حتى 5 NOT" onPlay={() => setMode("spin")} />
+      <GameCard tone="bg-gradient-primary" icon={<Target className="h-7 w-7" />} title="Coin Rush" desc={`Tap coins for ${RUSH_SECONDS}s · up to 3.2 NOT`} onPlay={() => setMode("rush")} />
+      <GameCard tone="bg-gradient-warm" icon={<Sparkles className="h-7 w-7" />} title="Lucky Spin" desc="One spin · up to 5 NOT" onPlay={() => setMode("spin")} />
     </div>
   );
 }
@@ -98,7 +98,7 @@ function Rush({ initData, onExit }: { initData: string; onExit: () => void }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <PillButton tone="ghost" className="py-2 text-xs" onClick={onExit}>رجوع</PillButton>
+        <PillButton tone="ghost" className="py-2 text-xs" onClick={onExit}>Back</PillButton>
         <div className="glass tabular rounded-full px-4 py-1.5 text-sm font-bold">⏱ {Math.max(0, time)} · 🎯 {score}</div>
       </div>
       <div className="glass relative h-[420px] overflow-hidden rounded-3xl">
@@ -111,8 +111,8 @@ function Rush({ initData, onExit }: { initData: string; onExit: () => void }) {
         {!session && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
             {result !== null && <p className="text-2xl font-bold">+{fmt(result)} NOT</p>}
-            <p className="text-sm text-muted-foreground">{result !== null ? `نتيجتك ${score} · ${fmt(rushReward(score))} NOT` : "اضغط على أكبر عدد من العملات"}</p>
-            <PillButton onClick={begin} className="flex items-center gap-2"><Play className="h-4 w-4" />{result !== null ? "جولة جديدة (إعلان)" : "ابدأ (إعلان)"}</PillButton>
+            <p className="text-sm text-muted-foreground">{result !== null ? `Score ${score} · ${fmt(rushReward(score))} NOT` : "Tap as many coins as you can"}</p>
+            <PillButton onClick={begin} className="flex items-center gap-2"><Play className="h-4 w-4" />{result !== null ? "New round (ad)" : "Start (ad)"}</PillButton>
           </div>
         )}
       </div>
@@ -142,7 +142,7 @@ function Spin({ initData, onExit }: { initData: string; onExit: () => void }) {
 
   return (
     <div className="space-y-4">
-      <PillButton tone="ghost" className="py-2 text-xs" onClick={onExit}>رجوع</PillButton>
+      <PillButton tone="ghost" className="py-2 text-xs" onClick={onExit}>Back</PillButton>
       <GlassCard className="flex flex-col items-center gap-5 py-8">
         <div className="relative h-72 w-72">
           <div className="absolute -top-2 left-1/2 z-10 h-0 w-0 -translate-x-1/2 border-x-[12px] border-t-[20px] border-x-transparent border-t-foreground" />
@@ -157,7 +157,7 @@ function Spin({ initData, onExit }: { initData: string; onExit: () => void }) {
           </div>
         </div>
         {won !== null && <p className="animate-pop text-2xl font-bold">+{won} NOT 🎉</p>}
-        <PillButton tone="warm" onClick={go} disabled={spinning} className="flex w-full items-center justify-center gap-2"><Play className="h-4 w-4" />لفّ العجلة (إعلان)</PillButton>
+        <PillButton tone="warm" onClick={go} disabled={spinning} className="flex w-full items-center justify-center gap-2"><Play className="h-4 w-4" />Spin the wheel (ad)</PillButton>
       </GlassCard>
     </div>
   );

@@ -12,15 +12,15 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/tasks")({
   head: () => ({
     meta: [
-      { title: "المهام والأصدقاء — NotRig" },
-      { name: "description", content: "أكمل المهام وادعُ أصدقاءك لتربح المزيد من NOT." },
-      { property: "og:title", content: "المهام — NotRig" },
-      { property: "og:description", content: "مهام يومية، إعلانات ودعوات بمكافآت NOT." },
+      { title: "Tasks & Friends — NotRig" },
+      { name: "description", content: "Complete tasks and invite friends to earn more NOT." },
+      { property: "og:title", content: "Tasks — NotRig" },
+      { property: "og:description", content: "Daily tasks, ads and invites with NOT rewards." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: () => <AppShell title="المهام"><Tasks /></AppShell>,
+  component: () => <AppShell title="Tasks"><Tasks /></AppShell>,
 });
 
 const ICONS: Record<string, any> = { megaphone: Megaphone, play: Play, users: Users, gamepad: Gamepad2, link: Link2, star: Star };
@@ -48,7 +48,7 @@ function Tasks() {
       <div className="glass grid grid-cols-2 rounded-2xl p-1">
         {(["tasks", "friends"] as const).map((k) => (
           <button key={k} onClick={() => setTab(k)} className={`rounded-xl py-2 text-sm font-bold transition-all ${tab === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>
-            {k === "tasks" ? "المهام" : `الأصدقاء (${me.refCount})`}
+            {k === "tasks" ? "Tasks" : `Friends (${me.refCount})`}
           </button>
         ))}
       </div>
@@ -56,18 +56,18 @@ function Tasks() {
       {tab === "friends" ? (
         <>
           <GlassCard className="space-y-3 text-center">
-            <p className="text-lg font-bold">ادعُ أصدقاءك</p>
-            <p className="text-sm text-muted-foreground">+{REF_BONUS} NOT لكل صديق و {REF_PERCENT * 100}% من تعدينه للأبد</p>
+            <p className="text-lg font-bold">Invite friends</p>
+            <p className="text-sm text-muted-foreground">+{REF_BONUS} NOT per friend + {REF_PERCENT * 100}% of their mining forever</p>
             <div className="grid grid-cols-2 gap-2">
-              <PillButton tone="success" onClick={() => openLink(`https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${encodeURIComponent("⛏️ عدّن NOT مجانًا معي!")}`)}>مشاركة</PillButton>
-              <PillButton tone="ghost" className="flex items-center justify-center gap-1" onClick={() => { navigator.clipboard.writeText(refLink); haptic("success"); toast.success("تم النسخ"); }}>
-                <Copy className="h-4 w-4" /> نسخ الرابط
+              <PillButton tone="success" onClick={() => openLink(`https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${encodeURIComponent("⛏️ Mine Notcoin (NOT) for free with me!")}`)}>Share</PillButton>
+              <PillButton tone="ghost" className="flex items-center justify-center gap-1" onClick={() => { navigator.clipboard.writeText(refLink); haptic("success"); toast.success("Copied"); }}>
+                <Copy className="h-4 w-4" /> Copy link
               </PillButton>
             </div>
-            <p className="text-xs text-muted-foreground">أرباحك من الإحالات: <b className="text-foreground">{fmt(me.refEarned)} NOT</b></p>
+            <p className="text-xs text-muted-foreground">Referral earnings: <b className="text-foreground">{fmt(me.refEarned)} NOT</b></p>
           </GlassCard>
           <GlassCard className="divide-y divide-border p-0">
-            {(friends ?? []).length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">لا يوجد أصدقاء بعد</p>}
+            {(friends ?? []).length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">No friends yet</p>}
             {(friends ?? []).map((f, i) => (
               <div key={i} className="flex items-center justify-between px-4 py-3">
                 <span className="font-semibold">{f.name}</span>
@@ -90,14 +90,14 @@ function Tasks() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold">{t.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    +{fmt(t.reward)} NOT{counted ? ` · ${Math.min(t.progress, t.target)}/${t.target}` : ""}{t.daily ? " · يومية" : ""}
+                    +{fmt(t.reward)} NOT{counted ? ` · ${Math.min(t.progress, t.target)}/${t.target}` : ""}{t.daily ? " · daily" : ""}
                   </p>
                 </div>
                 {t.completed ? (
                   <div className="flex h-9 w-9 items-center justify-center rounded-full bg-success/15 text-success"><Check className="h-5 w-5" /></div>
                 ) : (
                   <PillButton tone={ready ? "success" : "ghost"} className="px-3 py-2 text-xs" onClick={() => run(t)} disabled={!ready}>
-                    {(t.kind === "link" || t.kind === "channel") && t.url && !opened[t.id] ? "ابدأ" : "استلم"}
+                    {(t.kind === "link" || t.kind === "channel") && t.url && !opened[t.id] ? "Start" : "Claim"}
                   </PillButton>
                 )}
               </GlassCard>

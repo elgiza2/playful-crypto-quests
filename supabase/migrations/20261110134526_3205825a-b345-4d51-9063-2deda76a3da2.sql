@@ -1,0 +1,1 @@
+update public.tasks set chat_id = '@shroaioo', url = 'https://t.me/shroaioo' where kind = 'channel' and chat_id = '-1003975212380';

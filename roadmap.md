@@ -5,3 +5,11 @@
 - [ ] Redeploy to Vercel
 - [ ] Community link t.me/shroaioo in bot + task
 - [ ] Custom emoji from 2 packs in bot messages, colored buttons
+- [x] Launch post in channel
+- [x] Custom emoji + colored buttons
+- [ ] TON Connect wallet + auto payment
+- [ ] 20+ servers with names/images
+- [ ] Redesign 2 games
+- [ ] Fullscreen + safe areas + Telegram back button
+- [ ] Remove in-app pop-ups
+- [ ] Min withdraw 10000 NOT

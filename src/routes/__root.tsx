@@ -83,10 +83,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" },
-      { title: "NotRig — تعدين Notcoin" },
-      { name: "description", content: "عدّن عملة NOT داخل تيليجرام." },
-      { property: "og:title", content: "NotRig — تعدين Notcoin" },
-      { property: "og:description", content: "عدّن عملة NOT داخل تيليجرام." },
+      { title: "NotRig — Mine Notcoin" },
+      { name: "description", content: "Mine Notcoin (NOT) inside Telegram." },
+      { property: "og:title", content: "NotRig — Mine Notcoin" },
+      { property: "og:description", content: "Mine Notcoin (NOT) inside Telegram." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -95,7 +95,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", type: "image/png", href: "/favicon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" },
     ],
     scripts: [
       { src: "https://telegram.org/js/telegram-web-app.js" },
@@ -110,7 +110,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="en">
       <head>
         <HeadContent />
       </head>
@@ -128,7 +128,7 @@ function RootComponent() {
     const wa = window.Telegram?.WebApp;
     if (!wa) return;
     wa.ready(); wa.expand();
-    try { wa.setHeaderColor?.("#eef2f8"); wa.setBackgroundColor?.("#eef2f8"); wa.disableVerticalSwipes?.(); } catch { /* older clients */ }
+    try { wa.setHeaderColor?.("#0f1117"); wa.setBackgroundColor?.("#0f1117"); wa.disableVerticalSwipes?.(); } catch { /* older clients */ }
   }, []);
 
   return (
