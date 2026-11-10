@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Play, Zap, Clock, TrendingUp } from "lucide-react";
-import { AppShell, GlassCard, PillButton } from "@/components/AppShell";
+import { Play } from "lucide-react";
+import { AppShell, PillButton } from "@/components/AppShell";
 import { useAction, useMe } from "@/hooks/use-app";
 import { claimMining, getNotPrice, recordAd, startMining } from "@/lib/api.functions";
 import { AD_DAILY_CAP, AD_REWARD, NOT_ICON, SESSION_HOURS, fmt, miningAmount } from "@/lib/economy";
@@ -68,62 +68,62 @@ function Mine() {
     setBusy(false);
   };
 
-  const R = 112, C = 2 * Math.PI * R;
+  const R = 118, C = 2 * Math.PI * R;
 
   return (
-    <div className="space-y-4">
-      <GlassCard className="flex flex-col items-center pb-6 pt-6">
-        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Your balance</p>
-        <p className="tabular text-gradient mt-1 text-5xl font-extrabold tracking-tight">{fmt(me.balance, 3)} <span className="text-lg text-muted-foreground">NOT</span></p>
-        {price?.usd ? <p dir="ltr" className="tabular mt-1 text-xs text-muted-foreground">≈ ${fmt(me.balance * price.usd, 4)} · 1 NOT = ${price.usd.toFixed(6)}</p> : null}
+    <div>
+      <p className="text-xs text-muted-foreground">Balance</p>
+      <p className="tabular font-serif-display mt-1 text-6xl leading-none">{fmt(me.balance, 3)}<span className="ms-2 font-sans text-base tracking-normal text-muted-foreground">NOT</span></p>
+      {price?.usd ? <p dir="ltr" className="tabular mt-2 text-xs text-dim">≈ ${fmt(me.balance * price.usd, 4)} · 1 NOT = ${price.usd.toFixed(6)}</p> : null}
 
-        <div className="relative my-6 h-64 w-64">
-          {running && <div className="absolute inset-6 rounded-full bg-primary/20 animate-pulse-ring" />}
-          <svg viewBox="0 0 256 256" className="absolute inset-0 -rotate-90">
-            <circle cx="128" cy="128" r={R} fill="none" stroke="var(--color-muted)" strokeWidth="10" />
-            <circle cx="128" cy="128" r={R} fill="none" stroke="var(--color-primary)" strokeWidth="10" strokeLinecap="round"
-              strokeDasharray={C} strokeDashoffset={C * (1 - progress)} className="transition-all duration-1000" />
-          </svg>
-          <div className="glass absolute inset-8 flex flex-col items-center justify-center rounded-full">
-            <img src={glassCoin} alt="" width={1024} height={1024} className={`-mt-6 mb-1 h-24 w-24 drop-shadow-2xl ${running ? "animate-floaty" : ""}`} />
-            <p className="tabular text-2xl font-bold">{fmt(mined, 4)}</p>
-            <p className="text-xs text-muted-foreground">{running ? `${hh}:${mm}:${ss}` : finished ? "Ready to claim" : "Idle"}</p>
-          </div>
+      <div className="relative mx-auto my-8 h-64 w-64">
+        <svg viewBox="0 0 256 256" className="absolute inset-0 -rotate-90">
+          <defs><linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="var(--color-primary)" /><stop offset="1" stopColor="var(--color-success)" /></linearGradient></defs>
+          <circle cx="128" cy="128" r={R} fill="none" stroke="var(--color-border)" strokeWidth="1" />
+          {Array.from({ length: 60 }, (_, i) => (
+            <line key={i} x1="128" y1="18" x2="128" y2={i % 5 ? "22" : "26"} stroke="var(--color-border)" strokeWidth="1" transform={`rotate(${i * 6} 128 128)`} />
+          ))}
+          <circle cx="128" cy="128" r={R} fill="none" stroke="url(#ring)" strokeWidth="3" strokeLinecap="round"
+            strokeDasharray={C} strokeDashoffset={C * (1 - progress)} className="transition-all duration-1000" />
+        </svg>
+        <div className="absolute inset-10 flex flex-col items-center justify-center rounded-full border border-glass-border bg-glass backdrop-blur-xl">
+          <img src={glassCoin} alt="" width={1024} height={1024} className={`h-16 w-16 ${running ? "animate-floaty" : "opacity-80"}`} />
+          <p className="tabular mt-2 text-2xl font-semibold">{fmt(mined, 4)}</p>
+          <p className="tabular text-[11px] text-muted-foreground">{running ? `${hh}:${mm}:${ss}` : finished ? "Ready to claim" : "Not mining"}</p>
         </div>
-
-        {finished ? (
-          <PillButton tone="success" className="w-full py-4 text-base" onClick={claim} disabled={busy}>Claim {fmt(mined, 3)} NOT</PillButton>
-        ) : running ? (
-          <PillButton tone="ghost" className="w-full py-4 text-base" disabled>Mining in progress…</PillButton>
-        ) : (
-          <PillButton className="flex w-full items-center justify-center gap-2 py-4 text-base" onClick={start} disabled={busy}>
-            <Play className="h-4 w-4" /> Watch ad & start mining
-          </PillButton>
-        )}
-      </GlassCard>
-
-      <div className="grid grid-cols-3 gap-3">
-        <Stat icon={<Zap className="h-4 w-4 text-warning" />} label="Speed" value={`${fmt(me.rate, 2)}/h`} />
-        <Stat icon={<Clock className="h-4 w-4 text-primary" />} label="Session" value={`${SESSION_HOURS}h`} />
-        <Stat icon={<TrendingUp className="h-4 w-4 text-success" />} label="Mined" value={fmt(me.totalMined, 1)} />
       </div>
 
-      <GlassCard className="flex items-center justify-between gap-3">
+      {finished ? (
+        <PillButton tone="success" className="w-full py-4 text-base" onClick={claim} disabled={busy}>Claim {fmt(mined, 3)} NOT</PillButton>
+      ) : running ? (
+        <PillButton tone="ghost" className="w-full py-4 text-base" disabled>Mining · {hh}:{mm}:{ss}</PillButton>
+      ) : (
+        <PillButton className="flex w-full items-center justify-center gap-2 py-4 text-base" onClick={start} disabled={busy}>
+          <Play className="h-4 w-4" /> Watch ad to start mining
+        </PillButton>
+      )}
+
+      <div className="hairline mt-8" />
+      <Row label="Speed" value={`${fmt(me.rate, 2)} NOT / hour`} />
+      <Row label="Session length" value={`${SESSION_HOURS} hours`} />
+      <Row label="Mined all time" value={`${fmt(me.totalMined, 1)} NOT`} />
+      <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-glass-border bg-glass p-4">
         <div>
-          <p className="font-bold">Quick ad = +{AD_REWARD} NOT</p>
-          <p className="text-xs text-muted-foreground">{Math.min(me.adsToday, AD_DAILY_CAP)}/{AD_DAILY_CAP} today</p>
+          <p className="font-semibold">Quick ad, +{AD_REWARD} NOT</p>
+          <p className="tabular text-xs text-muted-foreground">{Math.min(me.adsToday, AD_DAILY_CAP)} of {AD_DAILY_CAP} today</p>
         </div>
         <PillButton tone="warm" onClick={adReward} disabled={busy || me.adsToday >= AD_DAILY_CAP}>Watch</PillButton>
-      </GlassCard>
+      </div>
     </div>
   );
 }
 
-function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+function Row({ label, value }: { label: string; value: string }) {
   return (
-    <GlassCard className="p-3">
-      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">{icon}{label}</div>
-      <p className="tabular mt-1 text-sm font-bold">{value}</p>
-    </GlassCard>
+    <div className="flex items-center justify-between border-b border-border py-3 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="tabular font-medium">{value}</span>
+    </div>
   );
 }
+
