@@ -5,6 +5,8 @@ import { useMe } from "@/hooks/use-app";
 import { useTelegramBack } from "@/lib/telegram";
 import { useCallback } from "react";
 import { PrismBackground } from "@/components/PrismBackground";
+import { useQuery } from "@tanstack/react-query";
+import { adminWhoAmI } from "@/lib/admin.functions";
 import { NOT_ICON, fmt } from "@/lib/economy";
 
 const TABS = [
@@ -19,6 +21,8 @@ export function AppShell({ children, title }: { children: ReactNode; title: stri
   const { data: me, initData, isLoading } = useMe();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const goBack = useCallback(() => window.history.back(), []);
+  const { data: who } = useQuery({ queryKey: ["who", initData], queryFn: () => adminWhoAmI({ data: { initData: initData! } }), enabled: !!initData, staleTime: 600_000 });
+  const isAdmin = !!who?.role;
   useTelegramBack(path !== "/" ? goBack : null);
 
   return (
@@ -27,6 +31,7 @@ export function AppShell({ children, title }: { children: ReactNode; title: stri
       <header className="mb-6 flex h-12 items-center justify-between">
         <div className="flex items-center gap-3">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden><path d="M12 3 22 20H2z" fill="currentColor" /></svg>
+          {isAdmin && <Link to="/101" className="rounded-lg border border-glass-border bg-secondary px-2.5 py-1 text-xs font-semibold">Admin</Link>}
         </div>
         <div className="flex h-9 items-center gap-2 rounded-lg border border-glass-border bg-secondary pe-3 ps-1.5">
           <img src={NOT_ICON} alt="NOT" className="h-6 w-6 rounded-full" />

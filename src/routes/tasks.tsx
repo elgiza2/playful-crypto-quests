@@ -84,9 +84,13 @@ function Tasks() {
             const ready = !counted || t.progress >= t.target;
             return (
               <GlassCard key={t.id} className="flex items-center gap-3 p-3">
-                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-primary-foreground ${TONES[t.kind] ?? "bg-gradient-primary"}`}>
-                  <Icon className="h-5 w-5" />
-                </div>
+                {taskPic(t) ? (
+                  <img src={taskPic(t)!} alt="" width={44} height={44} loading="lazy" className="h-11 w-11 shrink-0 rounded-2xl bg-muted object-cover" />
+                ) : (
+                  <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-primary-foreground ${TONES[t.kind] ?? "bg-gradient-primary"}`}>
+                    <Icon className="h-5 w-5" />
+                  </div>
+                )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold">{t.title}</p>
                   <p className="text-xs text-muted-foreground">
@@ -107,4 +111,11 @@ function Tasks() {
       )}
     </div>
   );
+}
+
+/** Task picture: the one set by admins, else the linked site's icon. */
+function taskPic(t: { image?: string | null; url?: string | null; kind: string }) {
+  if (t.image) return t.image;
+  if (t.kind === "link" && t.url) { try { return `https://www.google.com/s2/favicons?domain=${new URL(t.url).hostname}&sz=128`; } catch { return null; } }
+  return null;
 }
