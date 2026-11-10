@@ -293,6 +293,7 @@ export type Database = {
           description: string | null
           icon: string
           id: string
+          image: string | null
           kind: string
           reward: number
           sort: number
@@ -307,6 +308,7 @@ export type Database = {
           description?: string | null
           icon?: string
           id?: string
+          image?: string | null
           kind?: string
           reward?: number
           sort?: number
@@ -321,6 +323,7 @@ export type Database = {
           description?: string | null
           icon?: string
           id?: string
+          image?: string | null
           kind?: string
           reward?: number
           sort?: number
@@ -445,6 +448,7 @@ export type Database = {
           created_at: string
           id: string
           status: string
+          tx_note: string | null
           user_id: number
         }
         Insert: {
@@ -453,6 +457,7 @@ export type Database = {
           created_at?: string
           id?: string
           status?: string
+          tx_note?: string | null
           user_id: number
         }
         Update: {
@@ -461,6 +466,7 @@ export type Database = {
           created_at?: string
           id?: string
           status?: string
+          tx_note?: string | null
           user_id?: number
         }
         Relationships: [

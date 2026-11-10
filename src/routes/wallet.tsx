@@ -4,8 +4,9 @@ import { Suspense, lazy, useState } from "react";
 const TonKit = lazy(() => import("@/components/ton/TonKit"));
 import { AppShell, GlassCard, PillButton } from "@/components/AppShell";
 import { useAction, useMe } from "@/hooks/use-app";
-import { listWithdrawals, requestWithdraw } from "@/lib/api.functions";
-import { MIN_WITHDRAW, NOT_ICON, fmt } from "@/lib/economy";
+import { listWithdrawals, recordAd, requestWithdraw } from "@/lib/api.functions";
+import { showAd } from "@/lib/telegram";
+import { MIN_WITHDRAW, NOT_ICON, WITHDRAW_ADS, fmt } from "@/lib/economy";
 
 export const Route = createFileRoute("/wallet")({
   head: () => ({
@@ -28,13 +29,22 @@ function Wallet() {
   const act = useAction();
   const [address, setAddress] = useState("");
   const [amount, setAmount] = useState("");
+  const [adStep, setAdStep] = useState(0);
   const { data: list } = useQuery({ queryKey: ["wd", initData], queryFn: () => listWithdrawals({ data: { initData: initData! } }), enabled: !!initData });
   if (!me || !initData) return null;
   const pct = Math.min(1, me.balance / MIN_WITHDRAW);
 
   const submit = () =>
-    act(() => requestWithdraw({ data: { initData, amount: Number(amount), address: address.trim() } }), (r) => (r.auto ? "Sent" : "Withdrawal requested"))
-      .then((r) => { if (r) { setAmount(""); } });
+    act(async () => {
+      for (let i = 1; i <= WITHDRAW_ADS; i++) {
+        setAdStep(i);
+        await showAd();
+        await recordAd({ data: { initData, purpose: "withdraw" } });
+      }
+      setAdStep(0);
+      return requestWithdraw({ data: { initData, amount: Number(amount), address: address.trim() } });
+    }, () => "Sent to admin for approval")
+      .then((r) => { setAdStep(0); if (r) { setAmount(""); } });
 
   return (
     <div className="space-y-4">
@@ -57,7 +67,8 @@ function Wallet() {
             className="tabular flex-1 rounded-2xl border border-glass-border bg-secondary px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
           <PillButton tone="ghost" className="text-xs" onClick={() => setAmount(String(Math.floor(me.balance)))}>Max</PillButton>
         </div>
-        <PillButton className="w-full" onClick={submit} disabled={Number(amount) < MIN_WITHDRAW || Number(amount) > me.balance || address.length < 48}>Withdraw</PillButton>
+        <PillButton className="w-full" onClick={submit} disabled={Number(amount) < MIN_WITHDRAW || Number(amount) > me.balance || address.length < 48 || adStep > 0}>{adStep ? `Ad ${adStep} of ${WITHDRAW_ADS}…` : `Watch ${WITHDRAW_ADS} ads & withdraw`}</PillButton>
+        <p className="text-center text-xs text-dim">Every withdrawal is reviewed by an admin, then sent automatically.</p>
       </GlassCard>
 
       {(list ?? []).length > 0 && (

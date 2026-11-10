@@ -43,3 +43,6 @@ export function arcadeReward(score: number) {
   const s = Math.max(0, Math.min(ARCADE_MAX_POINTS, Math.floor(score)));
   return Math.round(s * ARCADE_REWARD_PER_POINT * 100) / 100;
 }
+
+/** Ads a user must watch right before each withdrawal request. */
+export const WITHDRAW_ADS = 5;
