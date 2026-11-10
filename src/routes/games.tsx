@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronRight, Sparkles, Target } from "lucide-react";
+import { ServerArt } from "@/components/ServerArt";
 import { AppShell, GlassCard, PillButton } from "@/components/AppShell";
 import { useAction, useMe } from "@/hooks/use-app";
 import { finishRush, recordAd, startGame } from "@/lib/api.functions";
@@ -31,28 +32,31 @@ function Games() {
   if (mode === "spin") return <Spin initData={initData} />;
   const left = Math.max(0, GAME_DAILY_CAP - me.gamesToday);
   return (
-    <div className="space-y-3">
-      <div className="flex items-end justify-between px-1">
-        <span />
-        <span className="text-xs text-muted-foreground">{left} rounds left today</span>
+    <div>
+      <h1 className="font-serif-display text-5xl leading-none">Play &amp; earn</h1>
+      <p className="mt-2 text-sm text-muted-foreground">Two quick games. {left} rounds left today.</p>
+      <div className="mt-6 space-y-3">
+        <GameTile n="01" title="Coin Rush" desc={`Tap falling coins for ${RUSH_SECONDS} seconds`} prize="Up to 3.2 NOT" art={<ServerArt tier={4} size={64} />} onPlay={() => setMode("rush")} />
+        <GameTile n="02" title="Lucky Spin" desc="One spin, an instant prize" prize="Up to 5 NOT" art={<ServerArt tier={3} size={64} />} onPlay={() => setMode("spin")} />
       </div>
-      <GameTile tone="bg-gradient-primary" icon={<Target className="h-8 w-8" />} title="Coin Rush" desc={`Tap coins for ${RUSH_SECONDS}s`} prize="Up to 3.2 NOT" onPlay={() => setMode("rush")} />
-      <GameTile tone="bg-gradient-pink" icon={<Sparkles className="h-8 w-8" />} title="Lucky Spin" desc="One spin, instant prize" prize="Up to 5 NOT" onPlay={() => setMode("spin")} />
-      <p className="px-1 pt-1 text-center text-xs text-muted-foreground">A short ad plays before every round.</p>
+      <p className="mt-5 text-xs text-dim">A short ad plays before every round.</p>
     </div>
   );
 }
 
-function GameTile({ tone, icon, title, desc, prize, onPlay }: { tone: string; icon: React.ReactNode; title: string; desc: string; prize: string; onPlay: () => void }) {
+function GameTile({ n, title, desc, prize, art, onPlay }: { n: string; title: string; desc: string; prize: string; art: React.ReactNode; onPlay: () => void }) {
   return (
-    <button onClick={onPlay} className="glass flex w-full items-center gap-4 rounded-[28px] p-4 text-left transition-transform active:scale-[0.98]">
-      <div className={`flex h-20 w-20 shrink-0 items-center justify-center rounded-[22px] text-primary-foreground shadow-lg ${tone}`}>{icon}</div>
+    <button onClick={onPlay} className="glass flex w-full items-center gap-4 rounded-2xl p-4 text-left transition-transform active:scale-[0.98]">
+      <div className="shrink-0">{art}</div>
       <div className="min-w-0 flex-1">
-        <p className="text-lg font-extrabold">{title}</p>
+        <p className="tabular text-[11px] text-dim">{n}</p>
+        <p className="font-serif-display text-2xl leading-tight">{title}</p>
         <p className="text-xs text-muted-foreground">{desc}</p>
-        <p className="mt-2 inline-block rounded-full bg-muted px-2.5 py-1 text-[11px] font-bold">{prize}</p>
       </div>
-      <ChevronRight className="h-5 w-5 text-muted-foreground" />
+      <div className="flex flex-col items-end gap-2">
+        <span className="tabular whitespace-nowrap text-[11px] text-muted-foreground">{prize}</span>
+        <span className="rounded-lg bg-gradient-primary px-3 py-1.5 text-xs font-bold text-primary-foreground">Play</span>
+      </div>
     </button>
   );
 }

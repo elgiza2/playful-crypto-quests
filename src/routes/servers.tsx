@@ -7,10 +7,9 @@ import { useAction, useMe } from "@/hooks/use-app";
 import { checkPayment, createPayment, listServers } from "@/lib/api.functions";
 import { TON_ICON, fmt } from "@/lib/economy";
 import { useTelegramBack } from "@/lib/telegram";
+import { ServerArt } from "@/components/ServerArt";
 
 const TonKit = lazy(() => import("@/components/ton/TonKit"));
-const IMAGES = import.meta.glob("@/assets/servers/*.png", { eager: true, import: "default" }) as Record<string, string>;
-const img = (key: string) => Object.entries(IMAGES).find(([k]) => k.endsWith(`/${key}.png`))?.[1];
 
 export const Route = createFileRoute("/servers")({
   head: () => ({
@@ -64,7 +63,7 @@ function Servers() {
     return (
       <div className="space-y-4">
         <GlassCard className="flex flex-col items-center pt-8 text-center">
-          <img src={img(sel.image)} alt={sel.name} width={256} height={256} className="h-40 w-40 object-contain drop-shadow-2xl animate-floaty" />
+          <div className="animate-floaty"><ServerArt tier={(data.servers as Srv[]).findIndex((x) => x.id === sel.id)} size={160} /></div>
           <p className="mt-4 text-2xl font-extrabold">{sel.name}</p>
           <p className="text-sm text-muted-foreground">Tier {sel.tier}</p>
           <div className="mt-5 grid w-full grid-cols-3 gap-2">
@@ -95,16 +94,18 @@ function Servers() {
     <div className="space-y-4">
       <Suspense fallback={null}><TonKit /></Suspense>
       <div className="grid grid-cols-2 gap-3">
-        {(data.servers as Srv[]).map((s) => {
+        {(data.servers as Srv[]).map((s, idx) => {
           const owned = data.owned.some((o) => o.serverId === s.id);
           return (
-            <button key={s.id} onClick={() => open(s)} className="glass relative flex flex-col items-center rounded-3xl p-3 pt-4 text-center transition-transform active:scale-[0.97]">
-              {owned && <span className="absolute right-3 top-3 rounded-full bg-success/20 px-2 py-0.5 text-[10px] font-bold text-success">ACTIVE</span>}
-              <img src={img(s.image)} alt={s.name} width={256} height={256} loading="lazy" className="h-24 w-24 object-contain drop-shadow-xl" />
-              <p className="mt-2 text-sm font-bold">{s.name}</p>
-              <p className="flex items-center gap-1 text-[11px] text-muted-foreground"><Zap className="h-3 w-3 text-warning" />+{fmt(s.rate)} NOT/h</p>
-              <span className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-2xl bg-gradient-primary py-2 text-xs font-bold text-primary-foreground">
-                <img src={TON_ICON} alt="" className="h-4 w-4 rounded-full" />{s.price} TON
+            <button key={s.id} onClick={() => open(s)} className="glass relative flex flex-col items-start rounded-2xl p-3 text-left transition-transform active:scale-[0.97]">
+              {owned && <span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-success" aria-label="Active" />}
+              <div className="self-center py-1"><ServerArt tier={idx} size={84} /></div>
+              <p className="mt-2 font-serif-display text-xl leading-tight">{s.name}</p>
+              <p className="tabular text-[11px] text-muted-foreground">+{fmt(s.rate)} NOT / hour</p>
+              <div className="hairline my-3 w-full" />
+              <span className="flex w-full items-center justify-between text-xs">
+                <span className="text-dim">Tier {s.tier}</span>
+                <span className="flex items-center gap-1 font-semibold"><img src={TON_ICON} alt="" className="h-3.5 w-3.5 rounded-full" />{s.price}</span>
               </span>
             </button>
           );
