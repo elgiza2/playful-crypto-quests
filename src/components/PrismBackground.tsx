@@ -37,8 +37,8 @@ export function PrismBackground() {
 
     const draw = (time: number) => {
       const t = reduce ? 0 : time / 1000;
-      const S = Math.min(W * 0.62, 300);
-      const cx = W * 0.62, cy = Math.min(H * 0.24, 230);
+      const S = Math.min(W * 0.5, 220);
+      const cx = W * 0.7, cy = 120;
       const R = S / Math.sqrt(3);
       const top = { x: cx, y: cy - R }, right = { x: cx + S / 2, y: cy + R / 2 }, left = { x: cx - S / 2, y: cy + R / 2 };
       const k = 0.35 + 0.25 * Math.sin(t * (Math.PI * 2) / 18);
@@ -99,5 +99,5 @@ export function PrismBackground() {
     raf = requestAnimationFrame(draw);
     return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); };
   }, []);
-  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 -z-10 h-full w-full opacity-0 animate-[fade_1.6s_.2s_ease_forwards]" />;
+  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 -z-10 h-full w-full opacity-0 animate-[fade_1.6s_.2s_ease_forwards] [--o:0.5] [animation-fill-mode:forwards] mix-blend-screen" />;
 }
