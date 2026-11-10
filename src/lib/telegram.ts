@@ -34,3 +34,21 @@ export function openLink(url: string) {
   else if (wa?.openLink) wa.openLink(url);
   else window.open(url, "_blank");
 }
+
+/* Telegram BackButton: a stack so nested screens override the page-level handler. */
+import { useEffect as _useEffect } from "react";
+const backStack: Array<() => void> = [];
+function syncBack() {
+  const bb = getWebApp()?.BackButton;
+  if (!bb) return;
+  bb.offClick(onBack);
+  if (backStack.length) { bb.onClick(onBack); bb.show(); } else bb.hide();
+}
+function onBack() { backStack[backStack.length - 1]?.(); }
+export function useTelegramBack(handler: (() => void) | null) {
+  _useEffect(() => {
+    if (!handler) return;
+    backStack.push(handler); syncBack();
+    return () => { const i = backStack.lastIndexOf(handler); if (i >= 0) backStack.splice(i, 1); syncBack(); };
+  }, [handler]);
+}

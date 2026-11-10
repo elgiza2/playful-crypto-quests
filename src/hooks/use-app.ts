@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import { getMe } from "@/lib/api.functions";
 import { getInitData, haptic } from "@/lib/telegram";
 
@@ -34,12 +33,12 @@ export function useAction() {
     try {
       const r = await fn();
       const msg = success?.(r);
-      if (msg) { toast.success(msg); haptic("success"); }
+      if (msg) haptic("success");
       qc.invalidateQueries();
       return r;
     } catch (e: any) {
       haptic("error");
-      toast.error(String(e?.message ?? e).replace(/^Error:\s*/, ""));
+      console.warn(String(e?.message ?? e));
       return undefined;
     }
   };
