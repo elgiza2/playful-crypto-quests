@@ -105,7 +105,7 @@ export const listTasks = createServerFn({ method: "POST" }).inputValidator((d: u
     const d = doneMap.get(k.id);
     const completed = !!d && (!daily || d === t);
     const progress = k.kind === "referral" ? user.ref_count : k.kind === "ads" ? user.ads_today : k.kind === "games" ? user.games_today : 0;
-    return { id: k.id, title: k.title, description: k.description, kind: k.kind, url: k.url, target: k.target, reward: Number(k.reward), icon: k.icon, completed, progress, daily };
+    return { id: k.id, title: k.title, description: k.description, kind: k.kind, url: k.url, target: k.target, reward: Number(k.reward), icon: k.icon, image: k.image, completed, progress, daily };
   });
 });
 
@@ -199,16 +199,12 @@ export const requestWithdraw = createServerFn({ method: "POST" })
     if (Number(user.balance) < data.amount) throw new Error("Insufficient balance");
     const { data: upd } = await db.from("users").update({ balance: Number(user.balance) - data.amount }).eq("tg_id", user.tg_id).eq("balance", user.balance).select("tg_id");
     if (!upd?.length) throw new Error("Please try again");
-    const { data: w } = await db.from("withdrawals").insert({ user_id: user.tg_id, amount: data.amount, address: data.address }).select("id").single();
-    let auto = false;
-    try {
-      const { sendNot } = await import("./payout.server");
-      const r = await sendNot(data.address, data.amount, "NotRig withdrawal");
-      if (r.ok) { auto = true; await db.from("withdrawals").update({ status: "paid" }).eq("id", w!.id); }
-    } catch (e) { console.error("auto payout failed", e); }
-    const { notifyOwners } = await import("./bot.server");
-    await notifyOwners(`<b>${auto ? "✅ Auto-paid withdrawal" : "📤 New withdrawal request (manual)"}</b>\n\nUser: <b>${user.first_name ?? ""}</b> ${user.username ? "@" + user.username : ""}\nAmount: <b>${data.amount} NOT</b>\nAddress: <code>${data.address}</code>`);
-    return { ok: true, auto };
+    const { data: w, error } = await db.from("withdrawals").insert({ user_id: user.tg_id, amount: data.amount, address: data.address }).select("id").single();
+    if (error || !w) { await db.rpc("add_balance", { _uid: user.tg_id, _amount: data.amount }); throw new Error("Please try again"); }
+    // Every withdrawal waits for an owner's approval; approval sends NOT automatically.
+    const { notifyWithdrawal } = await import("./bot.server");
+    await notifyWithdrawal(w.id, user, data.amount, data.address);
+    return { ok: true, auto: false };
   });
 
 /* ---------- Games ---------- */

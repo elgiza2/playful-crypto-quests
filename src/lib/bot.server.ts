@@ -57,6 +57,13 @@ export async function ensureUser(u: TgUser, refParam?: string, fromBot = false) 
   return data!;
 }
 
+export async function notifyWithdrawal(id: string, user: { tg_id: number; first_name: string | null; username: string | null }, amount: number, address: string) {
+  const ids = await ownerChatIds();
+  const text = `<b>New withdrawal request</b>\n\nUser: <b>${esc(user.first_name ?? "")}</b> ${user.username ? "@" + esc(user.username) : ""} (${user.tg_id})\nAmount: <b>${amount} NOT</b>\nAddress: <code>${address}</code>\n\n<b>Approve to send it automatically.</b>`;
+  const reply_markup = { inline_keyboard: [[btn("Approve & send", "✅", { callback_data: `wd:ok:${id}` }, "success"), btn("Reject", "❌", { callback_data: `wd:no:${id}` }, "danger")]] };
+  for (const chat_id of ids) await tg("sendMessage", { chat_id, parse_mode: "HTML", text, reply_markup }).catch(() => {});
+}
+
 export async function notifyOwners(html: string) {
   const { data: extra } = await db.from("admins").select("username").eq("role", "owner");
   const names = [...OWNER_USERNAMES, ...(extra ?? []).map((a) => a.username)];
@@ -107,6 +114,13 @@ export async function handleUpdate(update: any) {
       });
       return;
     }
+    if (text === "/101" || text === "/admin") {
+      const uname = (msg.from.username ?? "").toLowerCase();
+      let ok = OWNER_USERNAMES.includes(uname);
+      if (!ok && uname) { const { data } = await db.from("admins").select("role").eq("username", uname).maybeSingle(); ok = !!data; }
+      if (ok) await tg("sendMessage", { chat_id: msg.chat.id, parse_mode: "HTML", text: "<b>Admin panel</b>", reply_markup: { inline_keyboard: [[btn("Open Admin Panel", "⚙️", { web_app: { url: appUrl() + "/101" } }, "primary")]] } });
+      return;
+    }
     if (text === "/help") {
       await tg("sendMessage", { chat_id: msg.chat.id, parse_mode: "HTML", text: "<b>Tap the button to open the app 👇</b>", reply_markup: mainKeyboard() });
     }
@@ -115,6 +129,18 @@ export async function handleUpdate(update: any) {
   if (update.callback_query) {
     const cq = update.callback_query;
     const data: string = cq.data ?? "";
+    if (data.startsWith("wd:")) {
+      const [, act, id] = data.split(":");
+      const uname = (cq.from.username ?? "").toLowerCase();
+      let owner = OWNER_USERNAMES.includes(uname);
+      if (!owner && uname) { const { data: a } = await db.from("admins").select("role").eq("username", uname).maybeSingle(); owner = a?.role === "owner"; }
+      if (!owner) { await tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Owners only", show_alert: true }); return; }
+      const { decideWithdrawal } = await import("./withdraw.server");
+      const r = await decideWithdrawal(id!, act === "ok");
+      await tg("answerCallbackQuery", { callback_query_id: cq.id, text: r.msg, show_alert: true });
+      if (r.ok && cq.message) await tg("editMessageReplyMarkup", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [[{ text: act === "ok" ? "✅ Approved & sent" : "❌ Rejected", callback_data: "noop" }]] } }).catch(() => {});
+      return;
+    }
     if (data.startsWith("gift:")) {
       const res = await claimGift(data.slice(5), cq.from.id);
       await tg("answerCallbackQuery", { callback_query_id: cq.id, text: res.msg, show_alert: true });

@@ -49,14 +49,11 @@ export const adminStats = createServerFn({ method: "POST" }).inputValidator((d: 
 export const adminSetWithdrawal = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Auth.extend({ id: z.string().uuid(), status: z.enum(["paid", "rejected"]) }).parse(d))
   .handler(async ({ data }) => {
-    const { db } = await adminCtx(data.initData, "owner");
-    const { data: w } = await db.from("withdrawals").select("*").eq("id", data.id).eq("status", "pending").single();
-    if (!w) throw new Error("not pending");
-    await db.from("withdrawals").update({ status: data.status }).eq("id", w.id);
-    if (data.status === "rejected") await db.rpc("add_balance", { _uid: w.user_id, _amount: w.amount });
-    const { tg } = await import("./tg.server");
-    await tg("sendMessage", { chat_id: w.user_id, parse_mode: "HTML", text: data.status === "paid" ? `<b>✅ ${w.amount} NOT has been sent to your wallet</b>` : `<b>↩️ Your withdrawal was declined and ${w.amount} NOT returned to your balance</b>` }).catch(() => {});
-    return { ok: true };
+    await adminCtx(data.initData, "owner");
+    const { decideWithdrawal } = await import("./withdraw.server");
+    const r = await decideWithdrawal(data.id, data.status === "paid");
+    if (!r.ok) throw new Error(r.msg);
+    return r;
   });
 
 export const adminSetAdmin = createServerFn({ method: "POST" })
@@ -73,7 +70,7 @@ const TaskInput = z.object({
   title: z.string().min(1).max(120), description: z.string().max(300).nullable().optional(),
   kind: z.enum(["link", "channel", "referral", "ads", "games"]), url: z.string().max(500).nullable().optional(),
   chat_id: z.string().max(100).nullable().optional(), target: z.number().int().min(1).max(100000),
-  reward: z.number().min(0).max(1000000), icon: z.string().max(30).default("star"), active: z.boolean().default(true), sort: z.number().int().default(0),
+  reward: z.number().min(0).max(1000000), icon: z.string().max(30).default("star"), image: z.string().max(60000).nullable().optional(), active: z.boolean().default(true), sort: z.number().int().default(0),
 });
 
 export const adminListTasks = createServerFn({ method: "POST" }).inputValidator((d: unknown) => Auth.parse(d)).handler(async ({ data }) => {
@@ -86,7 +83,7 @@ export const adminSaveTask = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Auth.extend({ id: z.string().uuid().optional(), task: TaskInput }).parse(d))
   .handler(async ({ data }) => {
     const { db } = await adminCtx(data.initData, "tasks");
-    const t = { ...data.task, description: data.task.description ?? null, url: data.task.url ?? null, chat_id: data.task.chat_id ?? null };
+    const t = { ...data.task, description: data.task.description ?? null, url: data.task.url ?? null, chat_id: data.task.chat_id ?? null, image: data.task.image ?? null };
     if (data.id) await db.from("tasks").update(t).eq("id", data.id);
     else await db.from("tasks").insert(t);
     return { ok: true };
