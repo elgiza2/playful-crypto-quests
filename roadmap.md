@@ -13,3 +13,4 @@
 - [ ] Fullscreen + safe areas + Telegram back button
 - [ ] Remove in-app pop-ups
 - [ ] Min withdraw 10000 NOT
+- [ ] Remove emoji from start message
