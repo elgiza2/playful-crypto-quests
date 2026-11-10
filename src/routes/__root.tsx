@@ -94,9 +94,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", type: "image/png", href: "/favicon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Newsreader:opsz,wght@6..72,300..500&display=swap" },
     ],
     scripts: [
+      { src: "/buffer-polyfill.js" },
       { src: "https://telegram.org/js/telegram-web-app.js" },
       { src: "https://libtl.com/sdk.js", "data-zone": "12231127", "data-sdk": "show_12231127", async: true } as any,
     ],
@@ -128,7 +129,7 @@ function RootComponent() {
     if (!wa) return;
     wa.ready(); wa.expand();
     try { if (["ios", "android", "android_x"].includes(wa.platform)) wa.requestFullscreen?.(); } catch { /* unsupported */ }
-    try { wa.setHeaderColor?.("#0f1117"); wa.setBackgroundColor?.("#0f1117"); wa.disableVerticalSwipes?.(); } catch { /* older clients */ }
+    try { wa.setHeaderColor?.("#151517"); wa.setBackgroundColor?.("#151517"); wa.disableVerticalSwipes?.(); } catch { /* older clients */ }
   }, []);
 
   return (
