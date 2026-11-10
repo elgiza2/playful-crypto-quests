@@ -15,7 +15,7 @@ export const Route = createFileRoute("/tasks")({
       { title: "Tasks & Friends — NotRig" },
       { name: "description", content: "Complete tasks and invite friends to earn more NOT." },
       { property: "og:title", content: "Tasks — NotRig" },
-      { property: "og:description", content: "مهام daysية، إعلانات ودعوات بمكافآت NOT." },
+      { property: "og:description", content: "Daily tasks, ads and invites with NOT rewards." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -90,7 +90,7 @@ function Tasks() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold">{t.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    +{fmt(t.reward)} NOT{counted ? ` · ${Math.min(t.progress, t.target)}/${t.target}` : ""}{t.daily ? " · daysية" : ""}
+                    +{fmt(t.reward)} NOT{counted ? ` · ${Math.min(t.progress, t.target)}/${t.target}` : ""}{t.daily ? " · daily" : ""}
                   </p>
                 </div>
                 {t.completed ? (

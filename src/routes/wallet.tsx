@@ -10,9 +10,9 @@ export const Route = createFileRoute("/wallet")({
   head: () => ({
     meta: [
       { title: "Withdraw — NotRig" },
-      { name: "description", content: "اسحب عملات NOT إلى مSaveة TON الخاصة بك." },
+      { name: "description", content: "Withdraw NOT to your TON wallet." },
       { property: "og:title", content: "Withdraw — NotRig" },
-      { property: "og:description", content: "سحب NOT إلى مSaveتك على شبكة TON." },
+      { property: "og:description", content: "Withdraw NOT to your TON wallet." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -48,7 +48,7 @@ function Wallet() {
 
       <GlassCard className="space-y-3">
         <p className="font-bold">Request withdrawal</p>
-        <input dir="ltr" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="UQ… عنوان مSaveة TON"
+        <input dir="ltr" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="UQ… TON wallet address"
           className="w-full rounded-2xl border border-glass-border bg-secondary px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
         <div className="flex gap-2">
           <input dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={`${MIN_WITHDRAW}`}

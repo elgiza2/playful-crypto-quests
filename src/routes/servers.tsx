@@ -40,7 +40,7 @@ function Servers() {
   const check = async () => {
     if (!pay) return;
     setChecking(true);
-    const r = await act(() => checkPayment({ data: { initData, paymentId: pay.id } }), (r) => (r.confirmed ? "تم Activate السيرفر 🚀" : undefined));
+    const r = await act(() => checkPayment({ data: { initData, paymentId: pay.id } }), (r) => (r.confirmed ? "Server activated" : undefined));
     if (r?.confirmed) setPay(null); else if (r) toast("Payment not found yet — wait a minute and try again");
     setChecking(false);
   };
@@ -55,7 +55,7 @@ function Servers() {
         <Row label="Comment (required)" value={pay.memo} copy />
         <p className="text-xs text-muted-foreground">Send the exact amount with this exact comment, then tap Verify.</p>
         <div className="grid grid-cols-2 gap-2">
-          <PillButton onClick={() => openLink(deep)}>ادفع بالمSaveة</PillButton>
+          <PillButton onClick={() => openLink(deep)}>Pay with wallet</PillButton>
           <PillButton tone="success" onClick={check} disabled={checking} className="flex items-center justify-center gap-1">
             {checking && <Loader2 className="h-4 w-4 animate-spin" />}Verify
           </PillButton>
