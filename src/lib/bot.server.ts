@@ -95,7 +95,7 @@ export async function handleUpdate(update: any) {
       const param = text.split(" ")[1];
       const user = await ensureUser(msg.from, param, true);
       const bot = await botUsername();
-      const refLink = `https://t.me/${bot}?start=r${user.tg_id}`;
+      const refLink = `https://t.me/${bot}?startapp=r${user.tg_id}`;
       await tg("sendMessage", {
         chat_id: msg.chat.id, parse_mode: "HTML",
         text:
