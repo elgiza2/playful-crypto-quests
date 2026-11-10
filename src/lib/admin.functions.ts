@@ -86,8 +86,9 @@ export const adminSaveTask = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Auth.extend({ id: z.string().uuid().optional(), task: TaskInput }).parse(d))
   .handler(async ({ data }) => {
     const { db } = await adminCtx(data.initData, "tasks");
-    if (data.id) await db.from("tasks").update(data.task).eq("id", data.id);
-    else await db.from("tasks").insert(data.task);
+    const t = { ...data.task, description: data.task.description ?? null, url: data.task.url ?? null, chat_id: data.task.chat_id ?? null };
+    if (data.id) await db.from("tasks").update(t).eq("id", data.id);
+    else await db.from("tasks").insert(t);
     return { ok: true };
   });
 

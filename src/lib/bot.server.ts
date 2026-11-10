@@ -9,7 +9,7 @@ const esc = (s: string) => s.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;
 export async function ensureUser(u: TgUser, refParam?: string, fromBot = false) {
   const { data: existing } = await db.from("users").select("*").eq("tg_id", u.id).maybeSingle();
   if (existing) {
-    const patch: Record<string, unknown> = { username: u.username ?? null, first_name: u.first_name ?? null, last_seen: new Date().toISOString() };
+    const patch: any = { username: u.username ?? null, first_name: u.first_name ?? null, last_seen: new Date().toISOString() };
     if (u.photo_url) patch.photo_url = u.photo_url;
     if (fromBot) { patch.started_bot = true; patch.blocked = false; }
     const { data } = await db.from("users").update(patch).eq("tg_id", u.id).select("*").single();
@@ -185,7 +185,7 @@ async function broadcastBatch(key: string, budget: number, send: (uid: number) =
     else if (r.error_code === 403) await db.from("users").update({ blocked: true }).eq("tg_id", u.tg_id);
   }
   await db.from("job_runs").update({
-    cursor_id: list.length ? list[list.length - 1].tg_id : job.cursor_id,
+    cursor_id: list.length ? list[list.length - 1]!.tg_id : job.cursor_id,
     done: list.length < budget, sent: job.sent + sent,
   }).eq("key", key);
   return list.length;
@@ -209,7 +209,7 @@ export async function runDueJobs(budget = 25) {
       ]);
       const total = (mined ?? []).reduce((s, u) => s + Number(u.total_mined), 0);
       const idx = (new Date(date).getTime() / 86400000 + n) % NEWS.length;
-      const body = NEWS[Math.floor(idx)].replace("${price}", price ? price.toFixed(6) : "—").replace("${users}", fmt(users ?? 0, 0)).replace("${mined}", fmt(total, 0));
+      const body = NEWS[Math.floor(idx)]!.replace("${price}", price ? price.toFixed(6) : "—").replace("${users}", fmt(users ?? 0, 0)).replace("${mined}", fmt(total, 0));
       const bot = await botUsername();
       await tg("sendMessage", {
         chat_id: process.env["TELEGRAM_COMMUNITY_ID"], parse_mode: "HTML", text: body,
@@ -221,7 +221,7 @@ export async function runDueJobs(budget = 25) {
 
   const s = latest(SLOTS.notify);
   if (s !== undefined && used < budget) {
-    const text = NOTIFS[(SLOTS.notify.indexOf(s) + new Date(date).getUTCDate()) % NOTIFS.length].replace("${REF}", String(REF_BONUS));
+    const text = NOTIFS[(SLOTS.notify.indexOf(s) + new Date(date).getUTCDate()) % NOTIFS.length]!.replace("${REF}", String(REF_BONUS));
     used += await broadcastBatch(`notify:${date}:${s}`, budget - used, (uid) =>
       tg("sendMessage", { chat_id: uid, parse_mode: "HTML", text, reply_markup: { inline_keyboard: [[{ text: "⛏️ افتح التطبيق", web_app: { url: appUrl() }, style: "primary" }]] } }));
   }

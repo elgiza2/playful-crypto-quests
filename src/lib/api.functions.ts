@@ -217,8 +217,8 @@ export const startGame = createServerFn({ method: "POST" })
     if (data.game === "spin") {
       const total = SPIN_WEIGHTS.reduce((a, b) => a + b, 0);
       let r = Math.random() * total, i = 0;
-      while (r >= SPIN_WEIGHTS[i]) { r -= SPIN_WEIGHTS[i]; i++; }
-      const reward = SPIN_PRIZES[i];
+      while (r >= SPIN_WEIGHTS[i]!) { r -= SPIN_WEIGHTS[i]!; i++; }
+      const reward = SPIN_PRIZES[i]!;
       await db.from("game_sessions").update({ finished: true, reward }).eq("id", s!.id);
       await db.rpc("add_balance", { _uid: user.tg_id, _amount: reward });
       return { sessionId: s!.id, prizeIndex: i, reward };
