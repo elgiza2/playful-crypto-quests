@@ -34,3 +34,4 @@ use the editor.
 - All DB access goes through server functions using the service-role client; tables have RLS on with no policies. Why: browser never talks to the database directly.
 - Reward rules live in src/lib/economy.ts and are shared by server and UI. Why: one source of truth for amounts.
 - Scheduled jobs (notifications, gifts, community posts) run idempotently from the Telegram webhook and GET /api/public/cron. Why: Lovable Cloud cron is not allowed for this project.
+- Production is hosted on Vercel (project "notrig", https://notrig.vercel.app): build a copy outside the sandbox env with nitro preset "vercel" and run `vercel deploy --prebuilt --prod` using VERCEL_TOKEN. Why: the user hosts on Vercel, not Lovable publish.
