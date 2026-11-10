@@ -53,5 +53,5 @@ export async function botUsername() {
 }
 
 export function appUrl() {
-  return "https://project--2e61d1a4-478c-40e6-9c3d-56d3d504ccea-dev.lovable.app";
+  return process.env["APP_URL"] || "https://notrig.vercel.app";
 }
