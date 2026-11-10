@@ -1,0 +1,76 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { AppShell, GlassCard, PillButton } from "@/components/AppShell";
+import { useAction, useMe } from "@/hooks/use-app";
+import { listWithdrawals, requestWithdraw } from "@/lib/api.functions";
+import { MIN_WITHDRAW, NOT_ICON, fmt } from "@/lib/economy";
+
+export const Route = createFileRoute("/wallet")({
+  head: () => ({
+    meta: [
+      { title: "السحب — NotRig" },
+      { name: "description", content: "اسحب عملات NOT إلى محفظة TON الخاصة بك." },
+      { property: "og:title", content: "السحب — NotRig" },
+      { property: "og:description", content: "سحب NOT إلى محفظتك على شبكة TON." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: () => <AppShell title="السحب"><Wallet /></AppShell>,
+});
+
+const STATUS: Record<string, string> = { pending: "قيد المراجعة", paid: "تم الإرسال", rejected: "مرفوض" };
+
+function Wallet() {
+  const { data: me, initData } = useMe();
+  const act = useAction();
+  const [address, setAddress] = useState("");
+  const [amount, setAmount] = useState("");
+  const { data: list } = useQuery({ queryKey: ["wd", initData], queryFn: () => listWithdrawals({ data: { initData: initData! } }), enabled: !!initData });
+  if (!me || !initData) return null;
+  const pct = Math.min(1, me.balance / MIN_WITHDRAW);
+
+  const submit = () =>
+    act(() => requestWithdraw({ data: { initData, amount: Number(amount), address: address.trim() } }), () => "تم إرسال طلب السحب ✅")
+      .then((r) => { if (r) { setAmount(""); } });
+
+  return (
+    <div className="space-y-4">
+      <GlassCard className="text-center">
+        <img src={NOT_ICON} alt="NOT" className="mx-auto h-14 w-14 rounded-full" />
+        <p className="tabular mt-2 text-3xl font-bold">{fmt(me.balance, 3)} NOT</p>
+        <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
+          <div className="h-full rounded-full bg-gradient-primary transition-all" style={{ width: `${pct * 100}%` }} />
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">الحد الأدنى للسحب {MIN_WITHDRAW} NOT</p>
+      </GlassCard>
+
+      <GlassCard className="space-y-3">
+        <p className="font-bold">طلب سحب</p>
+        <input dir="ltr" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="UQ… عنوان محفظة TON"
+          className="w-full rounded-2xl border border-glass-border bg-secondary px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+        <div className="flex gap-2">
+          <input dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={`${MIN_WITHDRAW}`}
+            className="tabular flex-1 rounded-2xl border border-glass-border bg-secondary px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+          <PillButton tone="ghost" className="text-xs" onClick={() => setAmount(String(Math.floor(me.balance)))}>الكل</PillButton>
+        </div>
+        <PillButton className="w-full" onClick={submit} disabled={Number(amount) < MIN_WITHDRAW || Number(amount) > me.balance || address.length < 48}>اسحب الآن</PillButton>
+      </GlassCard>
+
+      {(list ?? []).length > 0 && (
+        <GlassCard className="divide-y divide-border p-0">
+          {list!.map((w) => (
+            <div key={w.id} className="flex items-center justify-between px-4 py-3">
+              <div>
+                <p className="tabular text-sm font-bold">{fmt(w.amount)} NOT</p>
+                <p className="text-[11px] text-muted-foreground">{new Date(w.created_at).toLocaleDateString("ar-EG")}</p>
+              </div>
+              <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${w.status === "paid" ? "bg-success/15 text-success" : w.status === "rejected" ? "bg-destructive/15 text-destructive" : "bg-warning/20 text-foreground"}`}>{STATUS[w.status]}</span>
+            </div>
+          ))}
+        </GlassCard>
+      )}
+    </div>
+  );
+}
