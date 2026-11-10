@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
+const TonKit = lazy(() => import("@/components/ton/TonKit"));
 import { AppShell, GlassCard, PillButton } from "@/components/AppShell";
 import { useAction, useMe } from "@/hooks/use-app";
 import { listWithdrawals, requestWithdraw } from "@/lib/api.functions";
@@ -32,7 +33,7 @@ function Wallet() {
   const pct = Math.min(1, me.balance / MIN_WITHDRAW);
 
   const submit = () =>
-    act(() => requestWithdraw({ data: { initData, amount: Number(amount), address: address.trim() } }), () => "Withdrawal requested")
+    act(() => requestWithdraw({ data: { initData, amount: Number(amount), address: address.trim() } }), (r) => (r.auto ? "Sent" : "Withdrawal requested"))
       .then((r) => { if (r) { setAmount(""); } });
 
   return (
@@ -48,6 +49,7 @@ function Wallet() {
 
       <GlassCard className="space-y-3">
         <p className="font-bold">Request withdrawal</p>
+        <Suspense fallback={null}><TonKit onAddress={(a) => setAddress(a)} /></Suspense>
         <input dir="ltr" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="UQ… TON wallet address"
           className="w-full rounded-2xl border border-glass-border bg-secondary px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
         <div className="flex gap-2">

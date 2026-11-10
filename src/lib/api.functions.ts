@@ -199,10 +199,16 @@ export const requestWithdraw = createServerFn({ method: "POST" })
     if (Number(user.balance) < data.amount) throw new Error("Insufficient balance");
     const { data: upd } = await db.from("users").update({ balance: Number(user.balance) - data.amount }).eq("tg_id", user.tg_id).eq("balance", user.balance).select("tg_id");
     if (!upd?.length) throw new Error("Please try again");
-    await db.from("withdrawals").insert({ user_id: user.tg_id, amount: data.amount, address: data.address });
+    const { data: w } = await db.from("withdrawals").insert({ user_id: user.tg_id, amount: data.amount, address: data.address }).select("id").single();
+    let auto = false;
+    try {
+      const { sendNot } = await import("./payout.server");
+      const r = await sendNot(data.address, data.amount, "NotRig withdrawal");
+      if (r.ok) { auto = true; await db.from("withdrawals").update({ status: "paid" }).eq("id", w!.id); }
+    } catch (e) { console.error("auto payout failed", e); }
     const { notifyOwners } = await import("./bot.server");
-    await notifyOwners(`<b>📤 New withdrawal request</b>\n\nUser: <b>${user.first_name ?? ""}</b> ${user.username ? "@" + user.username : ""}\nAmount: <b>${data.amount} NOT</b>\nAddress: <code>${data.address}</code>`);
-    return { ok: true };
+    await notifyOwners(`<b>${auto ? "✅ Auto-paid withdrawal" : "📤 New withdrawal request (manual)"}</b>\n\nUser: <b>${user.first_name ?? ""}</b> ${user.username ? "@" + user.username : ""}\nAmount: <b>${data.amount} NOT</b>\nAddress: <code>${data.address}</code>`);
+    return { ok: true, auto };
   });
 
 /* ---------- Games ---------- */

@@ -1,10 +1,9 @@
 // Browser-only: loaded with React.lazy so TON Connect never runs during SSR.
-import { Buffer } from "buffer";
+import "./buffer-polyfill";
 import { useEffect } from "react";
 import { TonConnectButton, TonConnectUIProvider, useTonAddress, useTonConnectUI } from "@tonconnect/ui-react";
 import { beginCell } from "@ton/core";
 
-(globalThis as any).Buffer ??= Buffer;
 
 const MANIFEST = "https://notrig.vercel.app/tonconnect-manifest.json";
 

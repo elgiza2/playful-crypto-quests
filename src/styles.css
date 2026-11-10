@@ -5,7 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: -apple-system, "SF Pro Display", "Manrope", system-ui, sans-serif;
+  --font-sans: "Geist", -apple-system, ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader", "Times New Roman", serif;
+  --color-dim: oklch(0.52 0.005 286);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -53,28 +55,28 @@
 }
 
 :root {
-  --radius: 1.4rem;
-  --background: oklch(0.12 0.01 265);
-  --foreground: oklch(0.98 0 0);
-  --card: oklch(1 0 0 / 0.06);
+  --radius: 1rem;
+  --background: oklch(0.195 0.004 286);
+  --foreground: oklch(0.94 0 0);
+  --card: oklch(1 0 0 / 0.04);
   --card-foreground: oklch(0.98 0 0);
-  --popover: oklch(0.18 0.01 265);
+  --popover: oklch(0.22 0.004 286);
   --popover-foreground: oklch(0.98 0 0);
   --primary: oklch(0.68 0.18 250);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(1 0 0 / 0.08);
+  --secondary: oklch(1 0 0 / 0.04);
   --secondary-foreground: oklch(0.96 0 0);
-  --muted: oklch(1 0 0 / 0.08);
-  --muted-foreground: oklch(0.72 0.01 265);
+  --muted: oklch(1 0 0 / 0.05);
+  --muted-foreground: oklch(0.71 0 0);
   --accent: oklch(0.75 0.16 165);
   --accent-foreground: oklch(0.99 0 0);
   --success: oklch(0.76 0.17 155);
   --warning: oklch(0.82 0.15 75);
   --destructive: oklch(0.66 0.21 22);
   --destructive-foreground: oklch(0.99 0 0);
-  --glass: oklch(1 0 0 / 0.07);
-  --glass-border: oklch(1 0 0 / 0.14);
-  --border: oklch(1 0 0 / 0.1);
+  --glass: oklch(1 0 0 / 0.035);
+  --glass-border: oklch(1 0 0 / 0.12);
+  --border: oklch(1 0 0 / 0.12);
   --input: oklch(1 0 0 / 0.12);
   --ring: oklch(0.68 0.18 250 / 0.6);
   --chart-1: oklch(0.68 0.18 250);
@@ -90,7 +92,7 @@
   --sidebar-accent-foreground: oklch(0.98 0 0);
   --sidebar-border: oklch(1 0 0 / 0.1);
   --sidebar-ring: oklch(0.68 0.18 250);
-  --shadow-glass: inset 0 1px 0 0 oklch(1 0 0 / 0.18), inset 0 -1px 0 0 oklch(1 0 0 / 0.04), 0 20px 50px -20px oklch(0 0 0 / 0.7);
+  --shadow-glass: inset 0 1px 0 0 oklch(1 0 0 / 0.08), 0 20px 50px -30px oklch(0 0 0 / 0.8);
   --gradient-primary: linear-gradient(135deg, oklch(0.74 0.16 235), oklch(0.58 0.22 268));
   --gradient-success: linear-gradient(135deg, oklch(0.82 0.16 160), oklch(0.66 0.18 150));
   --gradient-warm: linear-gradient(135deg, oklch(0.84 0.15 75), oklch(0.68 0.21 30));
@@ -107,22 +109,16 @@
     background: var(--color-background);
     -webkit-font-smoothing: antialiased;
   }
-  body::before {
-    content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none;
-    background:
-      radial-gradient(35% 30% at 20% 15%, oklch(0.55 0.2 255 / 0.55), transparent 70%),
-      radial-gradient(30% 28% at 85% 30%, oklch(0.6 0.2 310 / 0.4), transparent 70%),
-      radial-gradient(35% 30% at 50% 95%, oklch(0.65 0.17 165 / 0.35), transparent 70%);
-    filter: blur(30px);
-    animation: aurora 18s ease-in-out infinite alternate;
-  }
 }
 
+@keyframes fade { to { opacity: 1; } }
 @keyframes aurora { 0% { transform: translate3d(0,0,0) rotate(0deg); } 100% { transform: translate3d(-4%,3%,0) rotate(8deg); } }
 @keyframes floaty { 0%,100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-12px) rotate(4deg); } }
 @utility animate-floaty { animation: floaty 6s ease-in-out infinite; }
 @utility bg-gradient-pink { background-image: var(--gradient-pink); }
-@utility text-gradient { background: linear-gradient(180deg, oklch(1 0 0), oklch(0.78 0.02 265)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@utility text-gradient { background: linear-gradient(180deg, oklch(1 0 0), oklch(0.75 0 0)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@utility font-serif-display { font-family: var(--font-serif); font-weight: 400; letter-spacing: -0.035em; font-variation-settings: "opsz" 72; }
+@utility hairline { background: linear-gradient(90deg, oklch(1 0 0 / 0.28), oklch(1 0 0 / 0.08) 70%, transparent); height: 1px; }
 
 @utility glass {
   background: var(--glass);
