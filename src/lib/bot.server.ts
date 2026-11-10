@@ -64,14 +64,18 @@ export async function notifyWithdrawal(id: string, user: { tg_id: number; first_
   for (const chat_id of ids) await tg("sendMessage", { chat_id, parse_mode: "HTML", text, reply_markup }).catch(() => {});
 }
 
-export async function notifyOwners(html: string) {
+async function ownerChatIds() {
   const { data: extra } = await db.from("admins").select("username").eq("role", "owner");
   const names = [...OWNER_USERNAMES, ...(extra ?? []).map((a) => a.username)];
   const { data } = await db.from("users").select("tg_id, username").in("username", names);
   // username match is case-sensitive in SQL; also try a case-insensitive pass
   const { data: ci } = await db.from("users").select("tg_id, username").or(names.map((n) => `username.ilike.${n}`).join(","));
-  const ids = new Set([...(data ?? []), ...(ci ?? [])].map((u) => u.tg_id));
-  await Promise.all([...ids].map((id) => tg("sendMessage", { chat_id: id, text: html, parse_mode: "HTML" }).catch(() => {})));
+  return [...new Set([...(data ?? []), ...(ci ?? [])].map((u) => u.tg_id))];
+}
+
+export async function notifyOwners(html: string) {
+  const ids = await ownerChatIds();
+  await Promise.all(ids.map((id) => tg("sendMessage", { chat_id: id, text: html, parse_mode: "HTML" }).catch(() => {})));
 }
 
 function mainKeyboard(refLink?: string) {
