@@ -63,7 +63,7 @@ function Servers() {
     return (
       <div className="space-y-4">
         <GlassCard className="flex flex-col items-center pt-8 text-center">
-          <div className="animate-floaty"><ServerArt tier={sel.tier} size={160} /></div>
+          <div className="animate-floaty"><ServerArt tier={(data.servers as Srv[]).findIndex((x) => x.id === sel.id)} size={160} /></div>
           <p className="mt-4 text-2xl font-extrabold">{sel.name}</p>
           <p className="text-sm text-muted-foreground">Tier {sel.tier}</p>
           <div className="mt-5 grid w-full grid-cols-3 gap-2">
@@ -94,12 +94,12 @@ function Servers() {
     <div className="space-y-4">
       <Suspense fallback={null}><TonKit /></Suspense>
       <div className="grid grid-cols-2 gap-3">
-        {(data.servers as Srv[]).map((s) => {
+        {(data.servers as Srv[]).map((s, idx) => {
           const owned = data.owned.some((o) => o.serverId === s.id);
           return (
             <button key={s.id} onClick={() => open(s)} className="glass relative flex flex-col items-start rounded-2xl p-3 text-left transition-transform active:scale-[0.97]">
               {owned && <span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-success" aria-label="Active" />}
-              <div className="self-center py-1"><ServerArt tier={s.tier} size={84} /></div>
+              <div className="self-center py-1"><ServerArt tier={idx} size={84} /></div>
               <p className="mt-2 font-serif-display text-xl leading-tight">{s.name}</p>
               <p className="tabular text-[11px] text-muted-foreground">+{fmt(s.rate)} NOT / hour</p>
               <div className="hairline my-3 w-full" />
