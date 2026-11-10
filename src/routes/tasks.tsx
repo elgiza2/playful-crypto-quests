@@ -1,0 +1,110 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Check, Copy, Gamepad2, Link2, Megaphone, Play, Star, Users } from "lucide-react";
+import { AppShell, GlassCard, PillButton } from "@/components/AppShell";
+import { useAction, useMe } from "@/hooks/use-app";
+import { claimTask, listFriends, listTasks } from "@/lib/api.functions";
+import { REF_BONUS, REF_PERCENT, fmt } from "@/lib/economy";
+import { haptic, openLink } from "@/lib/telegram";
+import { toast } from "sonner";
+
+export const Route = createFileRoute("/tasks")({
+  head: () => ({
+    meta: [
+      { title: "المهام والأصدقاء — NotRig" },
+      { name: "description", content: "أكمل المهام وادعُ أصدقاءك لتربح المزيد من NOT." },
+      { property: "og:title", content: "المهام — NotRig" },
+      { property: "og:description", content: "مهام يومية، إعلانات ودعوات بمكافآت NOT." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: () => <AppShell title="المهام"><Tasks /></AppShell>,
+});
+
+const ICONS: Record<string, any> = { megaphone: Megaphone, play: Play, users: Users, gamepad: Gamepad2, link: Link2, star: Star };
+const TONES: Record<string, string> = { channel: "bg-gradient-primary", link: "bg-gradient-primary", ads: "bg-gradient-warm", referral: "bg-gradient-success", games: "bg-gradient-warm" };
+
+function Tasks() {
+  const { data: me, initData } = useMe();
+  const act = useAction();
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
+  const [tab, setTab] = useState<"tasks" | "friends">("tasks");
+  const { data: tasks } = useQuery({ queryKey: ["tasks", initData], queryFn: () => listTasks({ data: { initData: initData! } }), enabled: !!initData });
+  const { data: friends } = useQuery({ queryKey: ["friends", initData], queryFn: () => listFriends({ data: { initData: initData! } }), enabled: !!initData && tab === "friends" });
+  if (!me || !initData) return null;
+  const refLink = `https://t.me/${me.bot}?start=r${me.id}`;
+
+  const run = (t: NonNullable<typeof tasks>[number]) => {
+    if ((t.kind === "link" || t.kind === "channel") && t.url && !opened[t.id]) {
+      openLink(t.url); setOpened((o) => ({ ...o, [t.id]: true })); return;
+    }
+    act(() => claimTask({ data: { initData, taskId: t.id } }), (r) => `+${fmt(r.reward)} NOT`);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="glass grid grid-cols-2 rounded-2xl p-1">
+        {(["tasks", "friends"] as const).map((k) => (
+          <button key={k} onClick={() => setTab(k)} className={`rounded-xl py-2 text-sm font-bold transition-all ${tab === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>
+            {k === "tasks" ? "المهام" : `الأصدقاء (${me.refCount})`}
+          </button>
+        ))}
+      </div>
+
+      {tab === "friends" ? (
+        <>
+          <GlassCard className="space-y-3 text-center">
+            <p className="text-lg font-bold">ادعُ أصدقاءك</p>
+            <p className="text-sm text-muted-foreground">+{REF_BONUS} NOT لكل صديق و {REF_PERCENT * 100}% من تعدينه للأبد</p>
+            <div className="grid grid-cols-2 gap-2">
+              <PillButton tone="success" onClick={() => openLink(`https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${encodeURIComponent("⛏️ عدّن NOT مجانًا معي!")}`)}>مشاركة</PillButton>
+              <PillButton tone="ghost" className="flex items-center justify-center gap-1" onClick={() => { navigator.clipboard.writeText(refLink); haptic("success"); toast.success("تم النسخ"); }}>
+                <Copy className="h-4 w-4" /> نسخ الرابط
+              </PillButton>
+            </div>
+            <p className="text-xs text-muted-foreground">أرباحك من الإحالات: <b className="text-foreground">{fmt(me.refEarned)} NOT</b></p>
+          </GlassCard>
+          <GlassCard className="divide-y divide-border p-0">
+            {(friends ?? []).length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">لا يوجد أصدقاء بعد</p>}
+            {(friends ?? []).map((f, i) => (
+              <div key={i} className="flex items-center justify-between px-4 py-3">
+                <span className="font-semibold">{f.name}</span>
+                <span className="tabular text-xs text-muted-foreground">{fmt(f.mined)} NOT</span>
+              </div>
+            ))}
+          </GlassCard>
+        </>
+      ) : (
+        <div className="space-y-2.5">
+          {(tasks ?? []).map((t) => {
+            const Icon = ICONS[t.icon] ?? Star;
+            const counted = t.kind === "referral" || t.kind === "ads" || t.kind === "games";
+            const ready = !counted || t.progress >= t.target;
+            return (
+              <GlassCard key={t.id} className="flex items-center gap-3 p-3">
+                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-primary-foreground ${TONES[t.kind] ?? "bg-gradient-primary"}`}>
+                  <Icon className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold">{t.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    +{fmt(t.reward)} NOT{counted ? ` · ${Math.min(t.progress, t.target)}/${t.target}` : ""}{t.daily ? " · يومية" : ""}
+                  </p>
+                </div>
+                {t.completed ? (
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-success/15 text-success"><Check className="h-5 w-5" /></div>
+                ) : (
+                  <PillButton tone={ready ? "success" : "ghost"} className="px-3 py-2 text-xs" onClick={() => run(t)} disabled={!ready}>
+                    {(t.kind === "link" || t.kind === "channel") && t.url && !opened[t.id] ? "ابدأ" : "استلم"}
+                  </PillButton>
+                )}
+              </GlassCard>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
