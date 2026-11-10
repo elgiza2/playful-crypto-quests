@@ -176,6 +176,8 @@ export const checkPayment = createServerFn({ method: "POST" })
     const tx = (j.result ?? []).find((t: any) => (t.in_msg?.message ?? "").trim().toUpperCase() === p.memo && Number(t.in_msg?.value ?? 0) >= Number(p.amount_ton) * 1e9 * 0.99);
     if (!tx) return { confirmed: false };
     const hash = tx.transaction_id?.hash as string;
+    const { data: used } = await db.from("payments").select("id").eq("tx_hash", hash).limit(1);
+    if (used?.length) return { confirmed: false };
     const { data: upd, error } = await db.from("payments").update({ status: "confirmed", tx_hash: hash, confirmed_at: new Date().toISOString() }).eq("id", p.id).eq("status", "pending").select("id");
     if (error || !upd?.length) return { confirmed: true };
     const { data: s } = await db.from("servers").select("*").eq("id", p.server_id!).single();
