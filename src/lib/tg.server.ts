@@ -1,8 +1,8 @@
 // Telegram helpers — server only.
 const enc = new TextEncoder();
 
-async function hmac(key: ArrayBuffer | Uint8Array, msg: string) {
-  const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+async function hmac(key: Uint8Array, msg: string) {
+  const k = await crypto.subtle.importKey("raw", key as unknown as ArrayBuffer, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(msg)));
 }
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
@@ -19,7 +19,7 @@ export async function sha256Hex(s: string) {
 
 export type TgUser = { id: number; username?: string; first_name?: string; photo_url?: string };
 
-export async function verifyInitData(initData: string): Promise<{ user: TgUser; startParam?: string }> {
+export async function verifyInitData(initData: string): Promise<{ user: TgUser; startParam: string | undefined }> {
   const p = new URLSearchParams(initData);
   const hash = p.get("hash");
   if (!hash) throw new Error("unauthorized");
