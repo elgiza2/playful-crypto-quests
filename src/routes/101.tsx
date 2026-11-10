@@ -145,7 +145,7 @@ function TasksAdmin({ initData }: { initData: string }) {
         <div className="flex items-center justify-between"><p className="font-bold">{edit.id ? "تعديل مهمة" : "مهمة جديدة"}</p><button aria-label="close" onClick={() => setEdit(null)}><X className="h-5 w-5" /></button></div>
         <input className={inp} placeholder="العنوان" value={f.title} onChange={(e) => set({ title: e.target.value })} />
         <input className={inp} placeholder="وصف (اختياري)" value={f.description} onChange={(e) => set({ description: e.target.value })} />
-        <select className={inp} value={f.kind} onChange={(e) => set({ kind: e.target.value as TaskForm["kind"], icon: ICON_FOR[e.target.value] })}>
+        <select className={inp} value={f.kind} onChange={(e) => set({ kind: e.target.value as TaskForm["kind"], icon: ICON_FOR[e.target.value] ?? "star" })}>
           <option value="link">رابط</option><option value="channel">اشتراك قناة (تحقق تلقائي)</option>
           <option value="referral">عدد دعوات</option><option value="ads">إعلانات يومية</option><option value="games">ألعاب يومية</option>
         </select>

@@ -229,7 +229,7 @@ export async function runDueJobs(budget = 25) {
   const g = latest(SLOTS.gift);
   if (g !== undefined && used < budget) {
     used += await broadcastBatch(`gift:${date}:${g}`, budget - used, async (uid) => {
-      const amount = [2, 3, 3, 5, 5, 8, 10][Math.floor(Math.random() * 7)];
+      const amount = [2, 3, 3, 5, 5, 8, 10][Math.floor(Math.random() * 7)] ?? 3;
       const { data: gift } = await db.from("gifts").insert({ user_id: uid, amount }).select("id").single();
       return tg("sendMessage", {
         chat_id: uid, parse_mode: "HTML",
