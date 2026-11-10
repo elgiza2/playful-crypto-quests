@@ -87,7 +87,8 @@ function Stats({ initData }: { initData: string }) {
         </div>
       </GlassCard>
       <GlassCard className="p-0">
-        <p className="px-4 pt-3 font-bold">Payments</p>
+        <p className="px-4 pt-3 font-bold">Confirmed payments</p>
+        {data.payments.length === 0 && <p className="px-4 py-3 text-sm text-muted-foreground">No confirmed payments yet.</p>}
         <div className="divide-y divide-border">
           {data.payments.map((p) => (
             <div key={p.id} className="flex justify-between px-4 py-2.5 text-sm">

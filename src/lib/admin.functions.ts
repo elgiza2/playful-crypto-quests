@@ -34,7 +34,7 @@ export const adminStats = createServerFn({ method: "POST" }).inputValidator((d: 
     c(db.from("users").select("*", { count: "exact", head: true }).eq("started_bot", true).eq("blocked", false)),
     c(db.from("withdrawals").select("*", { count: "exact", head: true }).eq("status", "pending")),
   ]);
-  const { data: pays } = await db.from("payments").select("id, amount_ton, status, memo, created_at, user_id, servers(name)").order("created_at", { ascending: false }).limit(50);
+  const { data: pays } = await db.from("payments").select("id, amount_ton, status, memo, created_at, user_id, servers(name)").eq("status", "confirmed").order("created_at", { ascending: false }).limit(50);
   const { data: wds } = await db.from("withdrawals").select("id, amount, address, status, created_at, user_id").order("created_at", { ascending: false }).limit(50);
   const revenue = (pays ?? []).filter((p) => p.status === "confirmed").reduce((s, p) => s + Number(p.amount_ton), 0);
   const { data: admins } = await db.from("admins").select("username, role").order("created_at");
