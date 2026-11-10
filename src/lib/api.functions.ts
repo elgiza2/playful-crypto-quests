@@ -52,7 +52,7 @@ export const getMe = createServerFn({ method: "POST" }).inputValidator((d: unkno
 });
 
 export const recordAd = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => Auth.extend({ purpose: z.enum(["mining", "game", "reward"]) }).parse(d))
+  .inputValidator((d: unknown) => Auth.extend({ purpose: z.enum(["mining", "game", "reward", "withdraw"]) }).parse(d))
   .handler(async ({ data }) => {
     const { db, user } = await ctx(data.initData);
     if (user.ads_today >= AD_DAILY_CAP * 3) throw new Error("Daily ad limit reached");
@@ -197,6 +197,11 @@ export const requestWithdraw = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { db, user } = await ctx(data.initData);
     if (Number(user.balance) < data.amount) throw new Error("Insufficient balance");
+    const { WITHDRAW_ADS } = await import("./economy");
+    const since = new Date(Date.now() - 15 * 60_000).toISOString();
+    const { data: ads } = await db.from("ad_events").select("id").eq("user_id", user.tg_id).eq("purpose", "withdraw").gt("created_at", since).limit(WITHDRAW_ADS);
+    if ((ads ?? []).length < WITHDRAW_ADS) throw new Error(`Watch ${WITHDRAW_ADS} ads first`);
+    await db.from("ad_events").delete().in("id", ads!.map((a: { id: number }) => a.id));
     const { data: upd } = await db.from("users").update({ balance: Number(user.balance) - data.amount }).eq("tg_id", user.tg_id).eq("balance", user.balance).select("tg_id");
     if (!upd?.length) throw new Error("Please try again");
     const { data: w, error } = await db.from("withdrawals").insert({ user_id: user.tg_id, amount: data.amount, address: data.address }).select("id").single();

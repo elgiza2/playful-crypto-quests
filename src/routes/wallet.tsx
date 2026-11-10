@@ -28,13 +28,22 @@ function Wallet() {
   const act = useAction();
   const [address, setAddress] = useState("");
   const [amount, setAmount] = useState("");
+  const [adStep, setAdStep] = useState(0);
   const { data: list } = useQuery({ queryKey: ["wd", initData], queryFn: () => listWithdrawals({ data: { initData: initData! } }), enabled: !!initData });
   if (!me || !initData) return null;
   const pct = Math.min(1, me.balance / MIN_WITHDRAW);
 
   const submit = () =>
-    act(() => requestWithdraw({ data: { initData, amount: Number(amount), address: address.trim() } }), (r) => (r.auto ? "Sent" : "Withdrawal requested"))
-      .then((r) => { if (r) { setAmount(""); } });
+    act(async () => {
+      for (let i = 1; i <= WITHDRAW_ADS; i++) {
+        setAdStep(i);
+        await showAd();
+        await recordAd({ data: { initData, purpose: "withdraw" } });
+      }
+      setAdStep(0);
+      return requestWithdraw({ data: { initData, amount: Number(amount), address: address.trim() } });
+    }, () => "Sent to admin for approval")
+      .then((r) => { setAdStep(0); if (r) { setAmount(""); } });
 
   return (
     <div className="space-y-4">
