@@ -111,7 +111,7 @@ function Mine() {
       <GlassCard className="flex items-center justify-between gap-3">
         <div>
           <p className="font-bold">Quick ad = +{AD_REWARD} NOT</p>
-          <p className="text-xs text-muted-foreground">{Math.min(me.adsToday, AD_DAILY_CAP)}/{AD_DAILY_CAP}today</p>
+          <p className="text-xs text-muted-foreground">{Math.min(me.adsToday, AD_DAILY_CAP)}/{AD_DAILY_CAP} today</p>
         </div>
         <PillButton tone="warm" onClick={adReward} disabled={busy || me.adsToday >= AD_DAILY_CAP}>Watch</PillButton>
       </GlassCard>
