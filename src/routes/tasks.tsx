@@ -34,7 +34,7 @@ function Tasks() {
   const { data: tasks } = useQuery({ queryKey: ["tasks", initData], queryFn: () => listTasks({ data: { initData: initData! } }), enabled: !!initData });
   const { data: friends } = useQuery({ queryKey: ["friends", initData], queryFn: () => listFriends({ data: { initData: initData! } }), enabled: !!initData && tab === "friends" });
   if (!me || !initData) return null;
-  const refLink = `https://t.me/${me.bot}?start=r${me.id}`;
+  const refLink = `https://t.me/${me.bot}?startapp=r${me.id}`;
 
   const run = (t: NonNullable<typeof tasks>[number]) => {
     if ((t.kind === "link" || t.kind === "channel") && t.url && !opened[t.id]) {
