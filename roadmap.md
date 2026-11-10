@@ -17,3 +17,4 @@
 - [ ] Min withdraw 1000 NOT (replaces 10000)
 - [ ] Auto-withdraw NOT from treasury wallet (mnemonic secret)
 - [x] Apply halo design language (dark #151517, Geist/Newsreader, prism light bg)
+- [x] Make animated prism background prominent + touch-reactive
