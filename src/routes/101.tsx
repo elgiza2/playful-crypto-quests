@@ -78,7 +78,7 @@ function Stats({ initData }: { initData: string }) {
               <p dir="ltr" className="break-all font-mono text-[11px]">{w.address}</p>
               {w.status === "pending" && (
                 <div className="flex gap-2">
-                  <PillButton tone="success" className="flex-1 py-2 text-xs" onClick={() => act(() => adminSetWithdrawal({ data: { initData, id: w.id, status: "paid" } }), () => "Done")}>Mark paid</PillButton>
+                  <PillButton tone="success" className="flex-1 py-2 text-xs" onClick={() => act(() => adminSetWithdrawal({ data: { initData, id: w.id, status: "paid" } }), (r) => r.msg)}>Approve & send</PillButton>
                   <PillButton tone="ghost" className="flex-1 py-2 text-xs" onClick={() => act(() => adminSetWithdrawal({ data: { initData, id: w.id, status: "rejected" } }), () => "Declined")}>Decline & refund</PillButton>
                 </div>
               )}
@@ -127,8 +127,8 @@ function Admins({ initData }: { initData: string }) {
   );
 }
 
-type TaskForm = { title: string; description: string; kind: "link" | "channel" | "referral" | "ads" | "games"; url: string; chat_id: string; target: number; reward: number; icon: string; active: boolean; sort: number };
-const EMPTY: TaskForm = { title: "", description: "", kind: "link", url: "", chat_id: "", target: 1, reward: 10, icon: "link", active: true, sort: 50 };
+type TaskForm = { title: string; description: string; kind: "link" | "channel" | "referral" | "ads" | "games"; url: string; chat_id: string; target: number; reward: number; icon: string; image: string; active: boolean; sort: number };
+const EMPTY: TaskForm = { title: "", description: "", kind: "link", url: "", chat_id: "", target: 1, reward: 10, icon: "link", image: "", active: true, sort: 50 };
 const ICON_FOR: Record<string, string> = { link: "link", channel: "megaphone", referral: "users", ads: "play", games: "gamepad" };
 
 function TasksAdmin({ initData }: { initData: string }) {
@@ -143,7 +143,16 @@ function TasksAdmin({ initData }: { initData: string }) {
     return (
       <GlassCard className="space-y-3">
         <div className="flex items-center justify-between"><p className="font-bold">{edit.id ? "Edit task" : "New task"}</p><button aria-label="close" onClick={() => setEdit(null)}><X className="h-5 w-5" /></button></div>
-        <input className={inp} placeholder="Address" value={f.title} onChange={(e) => set({ title: e.target.value })} />
+        <input className={inp} placeholder="Task name" value={f.title} onChange={(e) => set({ title: e.target.value })} />
+        <div className="flex items-center gap-3">
+          {f.image ? <img src={f.image} alt="" className="h-14 w-14 rounded-xl object-cover" /> : <div className="h-14 w-14 rounded-xl bg-muted" />}
+          <label className="flex-1 cursor-pointer rounded-xl border border-glass-border px-3 py-2.5 text-center text-sm font-semibold">
+            Upload picture
+            <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const file = e.target.files?.[0]; if (file) set({ image: await shrinkImage(file) }); }} />
+          </label>
+          {f.image && <button className="text-xs text-muted-foreground" onClick={() => set({ image: "" })}>Remove</button>}
+        </div>
+        <input dir="ltr" className={inp} placeholder="…or picture link (https://…)" value={f.image.startsWith("data:") ? "" : f.image} onChange={(e) => set({ image: e.target.value })} />
         <input className={inp} placeholder="Description (optional)" value={f.description} onChange={(e) => set({ description: e.target.value })} />
         <select className={inp} value={f.kind} onChange={(e) => set({ kind: e.target.value as TaskForm["kind"], icon: ICON_FOR[e.target.value] ?? "star" })}>
           <option value="link">Link</option><option value="channel">Channel join (auto-verified)</option>
@@ -157,7 +166,7 @@ function TasksAdmin({ initData }: { initData: string }) {
         <label className="block text-xs text-muted-foreground">Reward (NOT)<input type="number" className={inp} value={f.reward} onChange={(e) => set({ reward: Number(e.target.value) })} /></label>
         <label className="block text-xs text-muted-foreground">Sort order<input type="number" className={inp} value={f.sort} onChange={(e) => set({ sort: Number(e.target.value) })} /></label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.active} onChange={(e) => set({ active: e.target.checked })} />Active</label>
-        <PillButton className="w-full" onClick={() => act(() => adminSaveTask({ data: { initData, id: edit.id, task: { ...f, url: f.url || null, chat_id: f.chat_id || null, description: f.description || null } } }), () => "Saved").then((r) => r && setEdit(null))}>Save</PillButton>
+        <PillButton className="w-full" onClick={() => act(() => adminSaveTask({ data: { initData, id: edit.id, task: { ...f, url: f.url || null, chat_id: f.chat_id || null, description: f.description || null, image: f.image || null } } }), () => "Saved").then((r) => r && setEdit(null))}>Save</PillButton>
       </GlassCard>
     );
   }
@@ -171,10 +180,28 @@ function TasksAdmin({ initData }: { initData: string }) {
             <p className={`truncate text-sm font-bold ${t.active ? "" : "opacity-50"}`}>{t.title}</p>
             <p className="text-xs text-muted-foreground">{t.kind} · {t.target} · +{fmt(t.reward)} NOT</p>
           </div>
-          <button aria-label="edit" onClick={() => setEdit({ id: t.id, f: { title: t.title, description: t.description ?? "", kind: t.kind as TaskForm["kind"], url: t.url ?? "", chat_id: t.chat_id ?? "", target: t.target, reward: t.reward, icon: t.icon, active: t.active, sort: t.sort } })}><Pencil className="h-4 w-4 text-primary" /></button>
+          <button aria-label="edit" onClick={() => setEdit({ id: t.id, f: { title: t.title, description: t.description ?? "", kind: t.kind as TaskForm["kind"], url: t.url ?? "", chat_id: t.chat_id ?? "", target: t.target, reward: t.reward, icon: t.icon, image: t.image ?? "", active: t.active, sort: t.sort } })}><Pencil className="h-4 w-4 text-primary" /></button>
           <button aria-label="delete" onClick={() => confirm("Delete this task?") && act(() => adminDeleteTask({ data: { initData, id: t.id } }), () => "Deleted")}><Trash2 className="h-4 w-4 text-destructive" /></button>
         </GlassCard>
       ))}
     </div>
   );
+}
+
+/** Resize an uploaded picture to a small square so it can be stored with the task. */
+function shrinkImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 128, c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d")!;
+      const s = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL("image/webp", 0.85));
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
 }

@@ -23,5 +23,5 @@
 - [x] Real wow games
 - [x] New server images
 - [x] Servers start at 0.5 TON
-- [ ] Invite tasks start at 100 friends
-- [ ] 5 ads before each withdrawal
+- [x] Invite tasks start at 100 friends
+- [x] 5 ads before each withdrawal
