@@ -37,7 +37,7 @@ export async function ensureUser(u: TgUser, refParam?: string, fromBot = false) 
       }).eq("tg_id", referrer);
       await tg("sendMessage", {
         chat_id: referrer, parse_mode: "HTML",
-        text: `<b>🎉 صديق جديد انضم عن طريقك!</b>\n\n<b>${esc(u.first_name ?? "صديق")}</b> بدأ التعدين الآن\n<b>+${REF_BONUS} NOT</b> أُضيفت لرصيدك`,
+        text: `<b>🎉 A new friend joined with your link!</b>\n\n<b>${esc(u.first_name ?? "Friend")}</b> just started mining\n<b>+${REF_BONUS} NOT</b> added to your balance`,
       }).catch(() => {});
     }
   }
@@ -56,25 +56,25 @@ export async function notifyOwners(html: string) {
 
 function mainKeyboard(refLink?: string) {
   const rows: any[] = [
-    [{ text: "⛏️ ابدأ التعدين الآن", web_app: { url: appUrl() }, style: "primary" }],
+    [{ text: "⛏️ Start Mining", web_app: { url: appUrl() }, style: "primary" }],
     [
-      { text: "🎁 المهام والمكافآت", web_app: { url: `${appUrl()}/tasks` }, style: "success" },
-      { text: "🎮 الألعاب", web_app: { url: `${appUrl()}/games` }, style: "danger" },
+      { text: "🎁 Tasks & Rewards", web_app: { url: `${appUrl()}/tasks` }, style: "success" },
+      { text: "🎮 Games", web_app: { url: `${appUrl()}/games` }, style: "danger" },
     ],
-    [{ text: "📣 مجتمع الأخبار", url: "https://t.me/c/3975212380", style: "primary" }],
+    [{ text: "📣 News Community", url: "https://t.me/c/3975212380", style: "primary" }],
   ];
-  if (refLink) rows.push([{ text: "👥 ادعُ أصدقاءك واربح", url: `https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${encodeURIComponent("⛏️ عدّن عملة NOT مجانًا معي!")}`, style: "success" }]);
+  if (refLink) rows.push([{ text: "👥 Invite Friends & Earn", url: `https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${encodeURIComponent("⛏️ Mine Notcoin (NOT) for free with me!")}`, style: "success" }]);
   return { inline_keyboard: rows };
 }
 
 async function claimGift(giftId: string, userId: number) {
   const { data: g } = await db.from("gifts").select("*").eq("id", giftId).maybeSingle();
-  if (!g || g.user_id !== userId) return { ok: false, msg: "الهدية غير متاحة" };
-  if (g.claimed) return { ok: false, msg: "تم استلام الهدية من قبل ✅" };
+  if (!g || g.user_id !== userId) return { ok: false, msg: "Gift not available" };
+  if (g.claimed) return { ok: false, msg: "Gift already claimed ✅" };
   const { data: upd } = await db.from("gifts").update({ claimed: true, claimed_at: new Date().toISOString() }).eq("id", giftId).eq("claimed", false).select("id");
-  if (!upd?.length) return { ok: false, msg: "تم استلام الهدية من قبل ✅" };
+  if (!upd?.length) return { ok: false, msg: "Gift already claimed ✅" };
   await db.rpc("add_balance", { _uid: userId, _amount: g.amount });
-  return { ok: true, msg: `+${fmt(Number(g.amount))} NOT أضيفت لرصيدك 🎉`, amount: Number(g.amount) };
+  return { ok: true, msg: `+${fmt(Number(g.amount))} NOT added to your balance 🎉`, amount: Number(g.amount) };
 }
 
 export async function handleUpdate(update: any) {
@@ -89,16 +89,16 @@ export async function handleUpdate(update: any) {
       await tg("sendMessage", {
         chat_id: msg.chat.id, parse_mode: "HTML",
         text:
-          `<b>⛏️ أهلًا ${esc(msg.from.first_name ?? "")}!</b>\n\n` +
-          `<b>مرحبًا بك في NotRig</b>\nعدّن عملة <b>Notcoin (NOT)</b> المدرجة على DYOR مباشرة من تيليجرام.\n\n` +
-          `<b>▫️ شاهد إعلانًا وابدأ جلسة التعدين</b>\n<b>▫️ أكمل المهام والعب لزيادة أرباحك</b>\n<b>▫️ ادعُ أصدقاءك واحصل على ${REF_BONUS} NOT + 10%</b>\n<b>▫️ فعّل سيرفرات أقوى بالـ TON</b>\n\n` +
-          `<b>🎁 هدايا يومية ستصلك هنا في الشات</b>`,
+          `<b>⛏️ Welcome, ${esc(msg.from.first_name ?? "")}!</b>\n\n` +
+          `<b>NotRig lets you mine Notcoin (NOT) — listed on DYOR — right inside Telegram.</b>\n\n` +
+          `<b>▫️ Watch a short ad to start a mining session</b>\n<b>▫️ Complete tasks and play games to earn more</b>\n<b>▫️ Invite friends: +${REF_BONUS} NOT and 10% of their mining</b>\n<b>▫️ Boost your speed with TON-powered servers</b>\n\n` +
+          `<b>🎁 Daily gifts will arrive right here in the chat</b>`,
         reply_markup: mainKeyboard(refLink),
       });
       return;
     }
     if (text === "/help") {
-      await tg("sendMessage", { chat_id: msg.chat.id, parse_mode: "HTML", text: "<b>اضغط على الزر لفتح التطبيق 👇</b>", reply_markup: mainKeyboard() });
+      await tg("sendMessage", { chat_id: msg.chat.id, parse_mode: "HTML", text: "<b>Tap the button to open the app 👇</b>", reply_markup: mainKeyboard() });
     }
     return;
   }
@@ -111,8 +111,8 @@ export async function handleUpdate(update: any) {
       if (res.ok && cq.message) {
         await tg("editMessageText", {
           chat_id: cq.message.chat.id, message_id: cq.message.message_id, parse_mode: "HTML",
-          text: `<b>✅ تم استلام هديتك!</b>\n\n<b>+${fmt(res.amount!)} NOT</b> أضيفت إلى رصيدك تلقائيًا.`,
-          reply_markup: { inline_keyboard: [[{ text: "⛏️ افتح التطبيق", web_app: { url: appUrl() }, style: "primary" }]] },
+          text: `<b>✅ Gift claimed!</b>\n\n<b>+${fmt(res.amount!)} NOT</b> was added to your balance automatically.`,
+          reply_markup: { inline_keyboard: [[{ text: "⛏️ Open App", web_app: { url: appUrl() }, style: "primary" }]] },
         });
       }
     }
@@ -122,26 +122,26 @@ export async function handleUpdate(update: any) {
 /* ---------------- Scheduled jobs ---------------- */
 
 const NOTIFS = [
-  "<b>⛏️ جلسة التعدين بتاعتك خلصت؟</b>\nادخل استلم أرباحك وابدأ جلسة جديدة دلوقتي!",
-  "<b>🎁 مهام جديدة مستنياك!</b>\nكمّل المهام واجمع NOT أكتر النهارده.",
-  "<b>🎮 جرّب حظك في الألعاب</b>\nكل جولة ممكن تكسبك لحد 5 NOT.",
-  "<b>👥 كل صديق = ${REF} NOT</b>\nابعت رابط الدعوة واكسب 10% من تعدين أصحابك للأبد.",
-  "<b>🚀 ضاعف سرعة التعدين</b>\nفعّل سيرفر من صفحة السيرفرات وخلي أرباحك تطير.",
-  "<b>☀️ صباح الأرباح!</b>\nابدأ يومك بجلسة تعدين جديدة.",
-  "<b>🌙 قبل ما تنام</b>\nابدأ جلسة تعدين وسيبها تشتغل وانت نايم.",
-  "<b>📺 شاهد إعلان واكسب NOT فورًا</b>\nلسه عندك مشاهدات متاحة النهارده.",
+  "<b>⛏️ Your mining session may be done!</b>\nClaim your NOT and start a new session now.",
+  "<b>🎁 New tasks are waiting!</b>\nComplete them to stack more NOT today.",
+  "<b>🎮 Try your luck in Games</b>\nEvery round can win you up to 5 NOT.",
+  "<b>👥 Every friend = ${REF} NOT</b>\nShare your invite link and earn 10% of their mining forever.",
+  "<b>🚀 Boost your mining speed</b>\nActivate a server and watch your earnings fly.",
+  "<b>☀️ Good morning, miner!</b>\nStart your day with a fresh mining session.",
+  "<b>🌙 Before you sleep</b>\nStart a session and let it mine while you rest.",
+  "<b>📺 Watch an ad, earn NOT instantly</b>\nYou still have ad views left today.",
 ];
 
 const NEWS = [
-  "<b>📊 تحديث السوق</b>\n\nسعر <b>NOT</b> الآن: <b>${price}$</b>\nعدد المعدّنين في NotRig: <b>${users}</b>\n\nاستمر في التعدين 💎",
-  "<b>⛏️ نصيحة اليوم</b>\n\nشاهد إعلانًا قبل كل جلسة، وكمّل مهام الإعلانات اليومية علشان تاخد مكافآت إضافية.",
-  "<b>🔥 مجتمع NotRig يكبر!</b>\n\nوصلنا <b>${users}</b> معدّن. ادعُ أصدقاءك واحصل على 10% من أرباحهم.",
-  "<b>💎 عن Notcoin</b>\n\nNOT من أشهر عملات شبكة TON ومدرجة على DYOR. السعر الحالي: <b>${price}$</b>",
-  "<b>🎮 تحدّي اليوم</b>\n\nاجمع أعلى نتيجة في Coin Rush وشارك سكرين شوت هنا 👇",
-  "<b>🚀 السيرفرات</b>\n\nسيرفر Quantum بيعدّن 120 NOT في الساعة. شوف كل السيرفرات من التطبيق.",
-  "<b>🎁 الهدايا اليومية</b>\n\nتأكد إنك مفعّل البوت علشان توصلك هدية كل يوم في الشات.",
-  "<b>📈 إحصائيات</b>\n\nإجمالي ما تم تعدينه: <b>${mined} NOT</b>\nالسعر: <b>${price}$</b>",
-  "<b>💡 هل تعلم؟</b>\n\nكل مهمة دعوة بتديك مكافأة إضافية فوق مكافأة الصديق نفسه.",
+  "<b>📊 Market Update</b>\n\n<b>NOT</b> price: <b>${price}$</b>\nNotRig miners: <b>${users}</b>\n\nKeep mining 💎",
+  "<b>⛏️ Tip of the day</b>\n\nWatch an ad before every session and finish the daily ad tasks for bonus rewards.",
+  "<b>🔥 The NotRig community is growing!</b>\n\nWe just hit <b>${users}</b> miners. Invite friends and earn 10% of their mining.",
+  "<b>💎 About Notcoin</b>\n\nNOT is one of the biggest tokens on TON and is listed on DYOR. Current price: <b>${price}$</b>",
+  "<b>🎮 Daily challenge</b>\n\nSet a high score in Coin Rush and drop your screenshot below 👇",
+  "<b>🚀 Servers</b>\n\nThe Quantum server mines 120 NOT per hour. Check every server in the app.",
+  "<b>🎁 Daily gifts</b>\n\nKeep the bot active so your daily gift lands in your chat.",
+  "<b>📈 Stats</b>\n\nTotal mined: <b>${mined} NOT</b>\nPrice: <b>${price}$</b>",
+  "<b>💡 Did you know?</b>\n\nEvery invite task gives you an extra bonus on top of the friend reward.",
 ];
 
 const SLOTS = {
@@ -213,7 +213,7 @@ export async function runDueJobs(budget = 25) {
       const bot = await botUsername();
       await tg("sendMessage", {
         chat_id: process.env["TELEGRAM_COMMUNITY_ID"], parse_mode: "HTML", text: body,
-        reply_markup: { inline_keyboard: [[{ text: "⛏️ ابدأ التعدين", url: `https://t.me/${bot}?start=news`, style: "primary" }]] },
+        reply_markup: { inline_keyboard: [[{ text: "⛏️ Start Mining", url: `https://t.me/${bot}?start=news`, style: "primary" }]] },
       });
       await db.from("news_posts").insert({ body });
     }
@@ -223,7 +223,7 @@ export async function runDueJobs(budget = 25) {
   if (s !== undefined && used < budget) {
     const text = NOTIFS[(SLOTS.notify.indexOf(s) + new Date(date).getUTCDate()) % NOTIFS.length]!.replace("${REF}", String(REF_BONUS));
     used += await broadcastBatch(`notify:${date}:${s}`, budget - used, (uid) =>
-      tg("sendMessage", { chat_id: uid, parse_mode: "HTML", text, reply_markup: { inline_keyboard: [[{ text: "⛏️ افتح التطبيق", web_app: { url: appUrl() }, style: "primary" }]] } }));
+      tg("sendMessage", { chat_id: uid, parse_mode: "HTML", text, reply_markup: { inline_keyboard: [[{ text: "⛏️ Open App", web_app: { url: appUrl() }, style: "primary" }]] } }));
   }
 
   const g = latest(SLOTS.gift);
@@ -233,8 +233,8 @@ export async function runDueJobs(budget = 25) {
       const { data: gift } = await db.from("gifts").insert({ user_id: uid, amount }).select("id").single();
       return tg("sendMessage", {
         chat_id: uid, parse_mode: "HTML",
-        text: `<b>🎁 وصلتك هدية اليوم!</b>\n\n<b>${amount} NOT</b> مستنياك.\nاضغط الزر وهتتضاف لرصيدك فورًا 👇`,
-        reply_markup: { inline_keyboard: [[{ text: `🎁 استلم ${amount} NOT`, callback_data: `gift:${gift!.id}`, style: "success" }]] },
+        text: `<b>🎁 Your daily gift has arrived!</b>\n\n<b>${amount} NOT</b> is waiting for you.\nTap the button to add it to your balance instantly 👇`,
+        reply_markup: { inline_keyboard: [[{ text: `🎁 Claim ${amount} NOT`, callback_data: `gift:${gift!.id}`, style: "success" }]] },
       });
     });
   }
