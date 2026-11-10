@@ -7,7 +7,7 @@ export const NOT_ICON = "/images/not-coin.png";
 export const TON_ICON = "/images/ton.png";
 
 export const BASE_RATE_PER_HOUR = 0.5; // NOT / hour without servers
-export const SESSION_HOURS = 6;
+export const SESSION_HOURS = 3; // mining session length
 export const AD_REWARD = 1; // NOT per rewarded ad
 export const AD_DAILY_CAP = 30;
 export const REF_BONUS = 25; // NOT to inviter per new friend
