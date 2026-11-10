@@ -95,7 +95,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", type: "image/png", href: "/favicon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" },
     ],
     scripts: [
       { src: "https://telegram.org/js/telegram-web-app.js" },
@@ -128,7 +128,7 @@ function RootComponent() {
     const wa = window.Telegram?.WebApp;
     if (!wa) return;
     wa.ready(); wa.expand();
-    try { wa.setHeaderColor?.("#eef2f8"); wa.setBackgroundColor?.("#eef2f8"); wa.disableVerticalSwipes?.(); } catch { /* older clients */ }
+    try { wa.setHeaderColor?.("#0f1117"); wa.setBackgroundColor?.("#0f1117"); wa.disableVerticalSwipes?.(); } catch { /* older clients */ }
   }, []);
 
   return (
