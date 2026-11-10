@@ -1,0 +1,1 @@
+delete from public.users where tg_id = 999000111;
