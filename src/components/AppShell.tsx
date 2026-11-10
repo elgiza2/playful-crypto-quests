@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Pickaxe, ListChecks, Gamepad2, Server, Wallet } from "lucide-react";
+import { Gem, CircleCheckBig, Joystick, Cpu, WalletMinimal } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMe } from "@/hooks/use-app";
 import { useTelegramBack } from "@/lib/telegram";
@@ -8,11 +8,11 @@ import { PrismBackground } from "@/components/PrismBackground";
 import { NOT_ICON, fmt } from "@/lib/economy";
 
 const TABS = [
-  { to: "/", label: "Mine", icon: Pickaxe },
-  { to: "/tasks", label: "Tasks", icon: ListChecks },
-  { to: "/games", label: "Games", icon: Gamepad2 },
-  { to: "/servers", label: "Servers", icon: Server },
-  { to: "/wallet", label: "Wallet", icon: Wallet },
+  { to: "/", label: "Mine", icon: Gem },
+  { to: "/tasks", label: "Tasks", icon: CircleCheckBig },
+  { to: "/games", label: "Games", icon: Joystick },
+  { to: "/servers", label: "Servers", icon: Cpu },
+  { to: "/wallet", label: "Wallet", icon: WalletMinimal },
 ] as const;
 
 export function AppShell({ children, title }: { children: ReactNode; title: string }) {
@@ -27,8 +27,6 @@ export function AppShell({ children, title }: { children: ReactNode; title: stri
       <header className="mb-6 flex h-12 items-center justify-between">
         <div className="flex items-center gap-3">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden><path d="M12 3 22 20H2z" fill="currentColor" /></svg>
-          <span className="text-xl font-light text-dim">/</span>
-          <span className="font-serif-display text-2xl leading-none">{title}</span>
         </div>
         <div className="flex h-9 items-center gap-2 rounded-lg border border-glass-border bg-secondary pe-3 ps-1.5">
           <img src={NOT_ICON} alt="NOT" className="h-6 w-6 rounded-full" />
@@ -51,13 +49,13 @@ export function AppShell({ children, title }: { children: ReactNode; title: stri
       )}
 
       <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-md px-4 pb-[max(env(safe-area-inset-bottom),14px)]">
-        <div className="glass flex items-center justify-between rounded-[28px] px-2 py-2">
+        <div className="flex items-center justify-between gap-1 rounded-full border border-glass-border bg-popover/80 p-1.5 shadow-glass backdrop-blur-2xl">
           {TABS.map(({ to, label, icon: Icon }) => {
             const active = path === to;
             return (
-              <Link key={to} to={to} className={`flex flex-1 flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[11px] font-semibold transition-all ${active ? "bg-gradient-primary text-primary-foreground shadow-lg" : "text-muted-foreground"}`}>
-                <Icon className="h-5 w-5" strokeWidth={active ? 2.5 : 2} />
-                {label}
+              <Link key={to} to={to} aria-label={label} className={`flex h-12 items-center justify-center gap-2 rounded-full transition-all duration-300 ${active ? "flex-[2] bg-foreground px-4 text-background" : "flex-1 text-muted-foreground"}`}>
+                <Icon className="h-[22px] w-[22px] shrink-0" strokeWidth={active ? 2.2 : 1.7} />
+                {active && <span className="text-sm font-semibold">{label}</span>}
               </Link>
             );
           })}
