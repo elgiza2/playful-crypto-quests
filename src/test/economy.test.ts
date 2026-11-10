@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { miningAmount, rushReward, SESSION_HOURS } from "@/lib/economy";
 
 describe("economy rules", () => {
-  it("mining stops counting after the session length", () => {
+  it("mining session lasts 3 hours and stops counting after it", () => {
     const start = new Date(0).toISOString();
-    expect(miningAmount(start, 0.5, (SESSION_HOURS + 10) * 3600_000)).toBe(3);
+    expect(miningAmount(start, 0.5, (SESSION_HOURS + 10) * 3600_000)).toBe(1.5);
+    expect(SESSION_HOURS).toBe(3);
   });
   it("mining pays pro-rata mid-session", () => {
     expect(miningAmount(new Date(0).toISOString(), 0.5, 2 * 3600_000)).toBe(1);
