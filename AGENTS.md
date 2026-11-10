@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Architecture
+- Users are authenticated only by verifying Telegram WebApp initData (HMAC with the bot token) inside every server function; there is no Supabase Auth. Why: the app runs exclusively inside the Telegram bot.
+- All DB access goes through server functions using the service-role client; tables have RLS on with no policies. Why: browser never talks to the database directly.
+- Reward rules live in src/lib/economy.ts and are shared by server and UI. Why: one source of truth for amounts.
+- Scheduled jobs (notifications, gifts, community posts) run idempotently from the Telegram webhook and GET /api/public/cron. Why: Lovable Cloud cron is not allowed for this project.

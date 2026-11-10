@@ -74,7 +74,7 @@ function Mine() {
       <GlassCard className="flex flex-col items-center pb-6 pt-6">
         <p className="text-xs font-semibold text-muted-foreground">رصيدك</p>
         <p className="tabular mt-1 text-4xl font-bold tracking-tight">{fmt(me.balance, 3)} <span className="text-lg text-muted-foreground">NOT</span></p>
-        {price?.usd ? <p className="tabular mt-1 text-xs text-muted-foreground">≈ ${fmt(me.balance * price.usd, 4)} · 1 NOT = ${price.usd.toFixed(6)}</p> : null}
+        {price?.usd ? <p dir="ltr" className="tabular mt-1 text-xs text-muted-foreground">≈ ${fmt(me.balance * price.usd, 4)} · 1 NOT = ${price.usd.toFixed(6)}</p> : null}
 
         <div className="relative my-6 h-64 w-64">
           {running && <div className="absolute inset-6 rounded-full bg-primary/20 animate-pulse-ring" />}
