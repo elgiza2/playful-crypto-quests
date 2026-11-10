@@ -32,7 +32,7 @@ async function currentRate(db: any, uid: number) {
 async function consumeAd(db: any, uid: number, purpose: string) {
   const since = new Date(Date.now() - 5 * 60_000).toISOString();
   const { data } = await db.from("ad_events").select("id").eq("user_id", uid).eq("purpose", purpose).gt("created_at", since).limit(1);
-  if (!data?.length) throw new Error("شاهد الإعلان أولًا");
+  if (!data?.length) throw new Error("Watch the ad first");
   await db.from("ad_events").delete().eq("id", data[0].id);
 }
 
@@ -55,7 +55,7 @@ export const recordAd = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Auth.extend({ purpose: z.enum(["mining", "game", "reward"]) }).parse(d))
   .handler(async ({ data }) => {
     const { db, user } = await ctx(data.initData);
-    if (user.ads_today >= AD_DAILY_CAP * 3) throw new Error("وصلت للحد اليومي للإعلانات");
+    if (user.ads_today >= AD_DAILY_CAP * 3) throw new Error("Daily ad limit reached");
     const reward = data.purpose === "reward" && user.ads_today < AD_DAILY_CAP ? AD_REWARD : 0;
     await db.from("users").update({ ads_today: user.ads_today + 1, balance: Number(user.balance) + reward }).eq("tg_id", user.tg_id);
     if (data.purpose !== "reward") await db.from("ad_events").insert({ user_id: user.tg_id, purpose: data.purpose });
@@ -65,8 +65,8 @@ export const recordAd = createServerFn({ method: "POST" })
 export const startMining = createServerFn({ method: "POST" }).inputValidator((d: unknown) => Auth.parse(d)).handler(async ({ data }) => {
   const { db, user } = await ctx(data.initData);
   if (user.mining_started_at && Date.now() - new Date(user.mining_started_at).getTime() < SESSION_HOURS * 3600_000)
-    throw new Error("جلسة التعدين ما زالت تعمل");
-  if (user.mining_started_at) throw new Error("استلم أرباحك أولًا");
+    throw new Error("Mining session is still running");
+  if (user.mining_started_at) throw new Error("Claim your earnings first");
   await consumeAd(db, user.tg_id, "mining");
   const now = new Date().toISOString();
   await db.from("users").update({ mining_started_at: now }).eq("tg_id", user.tg_id);
@@ -75,14 +75,14 @@ export const startMining = createServerFn({ method: "POST" }).inputValidator((d:
 
 export const claimMining = createServerFn({ method: "POST" }).inputValidator((d: unknown) => Auth.parse(d)).handler(async ({ data }) => {
   const { db, user } = await ctx(data.initData);
-  if (!user.mining_started_at) throw new Error("لا توجد جلسة");
-  if (Date.now() - new Date(user.mining_started_at).getTime() < SESSION_HOURS * 3600_000) throw new Error("الجلسة لم تنتهِ بعد");
+  if (!user.mining_started_at) throw new Error("No active session");
+  if (Date.now() - new Date(user.mining_started_at).getTime() < SESSION_HOURS * 3600_000) throw new Error("Session not finished yet");
   const rate = await currentRate(db, user.tg_id);
   const amount = Math.round(miningAmount(user.mining_started_at, rate) * 1000) / 1000;
   const { data: upd } = await db.from("users").update({
     mining_started_at: null, balance: Number(user.balance) + amount, total_mined: Number(user.total_mined) + amount,
   }).eq("tg_id", user.tg_id).eq("mining_started_at", user.mining_started_at).select("balance");
-  if (!upd?.length) throw new Error("تم الاستلام");
+  if (!upd?.length) throw new Error("Already claimed");
   if (user.referrer_id) {
     const share = Math.round(amount * REF_PERCENT * 1000) / 1000;
     const { data: r } = await db.from("users").select("balance, ref_earned").eq("tg_id", user.referrer_id).single();
@@ -114,17 +114,17 @@ export const claimTask = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { db, user } = await ctx(data.initData);
     const { data: task } = await db.from("tasks").select("*").eq("id", data.taskId).eq("active", true).single();
-    if (!task) throw new Error("المهمة غير موجودة");
+    if (!task) throw new Error("Task not found");
     const daily = task.kind === "ads" || task.kind === "games";
     const { data: prev } = await db.from("task_completions").select("created_at").eq("user_id", user.tg_id).eq("task_id", task.id).maybeSingle();
-    if (prev && (!daily || prev.created_at.slice(0, 10) === today())) throw new Error("تم إكمال المهمة");
-    if (task.kind === "referral" && user.ref_count < task.target) throw new Error(`تحتاج ${task.target} أصدقاء`);
-    if (task.kind === "ads" && user.ads_today < task.target) throw new Error(`شاهد ${task.target} إعلانات اليوم`);
-    if (task.kind === "games" && user.games_today < task.target) throw new Error(`العب ${task.target} جولات اليوم`);
+    if (prev && (!daily || prev.created_at.slice(0, 10) === today())) throw new Error("Task already completed");
+    if (task.kind === "referral" && user.ref_count < task.target) throw new Error(`You need ${task.target} friends`);
+    if (task.kind === "ads" && user.ads_today < task.target) throw new Error(`Watch ${task.target} ads today`);
+    if (task.kind === "games" && user.games_today < task.target) throw new Error(`Play ${task.target} rounds today`);
     if (task.kind === "channel" && task.chat_id) {
       const { tg } = await import("./tg.server");
       const r = await tg<{ status: string }>("getChatMember", { chat_id: task.chat_id, user_id: user.tg_id });
-      if (!r.ok || !["member", "administrator", "creator", "restricted"].includes(r.result!.status)) throw new Error("انضم للقناة أولًا");
+      if (!r.ok || !["member", "administrator", "creator", "restricted"].includes(r.result!.status)) throw new Error("Join the channel first");
     }
     await db.from("task_completions").upsert({ user_id: user.tg_id, task_id: task.id, created_at: new Date().toISOString() });
     await db.rpc("add_balance", { _uid: user.tg_id, _amount: task.reward });
@@ -135,7 +135,7 @@ export const claimTask = createServerFn({ method: "POST" })
 export const listFriends = createServerFn({ method: "POST" }).inputValidator((d: unknown) => Auth.parse(d)).handler(async ({ data }) => {
   const { db, user } = await ctx(data.initData);
   const { data: f } = await db.from("users").select("first_name, username, total_mined, created_at").eq("referrer_id", user.tg_id).order("created_at", { ascending: false }).limit(100);
-  return (f ?? []).map((x) => ({ name: x.first_name || x.username || "صديق", mined: Number(x.total_mined) }));
+  return (f ?? []).map((x) => ({ name: x.first_name || x.username || "Friend", mined: Number(x.total_mined) }));
 });
 
 /* ---------- Servers / payments ---------- */
@@ -181,7 +181,7 @@ export const checkPayment = createServerFn({ method: "POST" })
     const { data: s } = await db.from("servers").select("*").eq("id", p.server_id!).single();
     await db.from("user_servers").insert({ user_id: user.tg_id, server_id: s!.id, rate_per_hour: s!.rate_per_hour, expires_at: new Date(Date.now() + s!.duration_days * 86400_000).toISOString() });
     const { notifyOwners } = await import("./bot.server");
-    await notifyOwners(`<b>💰 دفعة جديدة مؤكدة</b>\n\nالمستخدم: <b>${user.first_name ?? ""}</b> ${user.username ? "@" + user.username : ""} (${user.tg_id})\nالسيرفر: <b>${s!.name}</b>\nالمبلغ: <b>${p.amount_ton} TON</b>`);
+    await notifyOwners(`<b>💰 New confirmed payment</b>\n\nUser: <b>${user.first_name ?? ""}</b> ${user.username ? "@" + user.username : ""} (${user.tg_id})\nServer: <b>${s!.name}</b>\nAmount: <b>${p.amount_ton} TON</b>`);
     return { confirmed: true };
   });
 
@@ -196,12 +196,12 @@ export const requestWithdraw = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Auth.extend({ amount: z.number().min(MIN_WITHDRAW).max(1e9), address: z.string().regex(/^(EQ|UQ|0Q|kQ)[A-Za-z0-9_-]{46}$/) }).parse(d))
   .handler(async ({ data }) => {
     const { db, user } = await ctx(data.initData);
-    if (Number(user.balance) < data.amount) throw new Error("الرصيد غير كافٍ");
+    if (Number(user.balance) < data.amount) throw new Error("Insufficient balance");
     const { data: upd } = await db.from("users").update({ balance: Number(user.balance) - data.amount }).eq("tg_id", user.tg_id).eq("balance", user.balance).select("tg_id");
-    if (!upd?.length) throw new Error("حاول مرة أخرى");
+    if (!upd?.length) throw new Error("Please try again");
     await db.from("withdrawals").insert({ user_id: user.tg_id, amount: data.amount, address: data.address });
     const { notifyOwners } = await import("./bot.server");
-    await notifyOwners(`<b>📤 طلب سحب جديد</b>\n\nالمستخدم: <b>${user.first_name ?? ""}</b> ${user.username ? "@" + user.username : ""}\nالكمية: <b>${data.amount} NOT</b>\nالعنوان: <code>${data.address}</code>`);
+    await notifyOwners(`<b>📤 New withdrawal request</b>\n\nUser: <b>${user.first_name ?? ""}</b> ${user.username ? "@" + user.username : ""}\nAmount: <b>${data.amount} NOT</b>\nAddress: <code>${data.address}</code>`);
     return { ok: true };
   });
 
@@ -210,7 +210,7 @@ export const startGame = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Auth.extend({ game: z.enum(["rush", "spin"]) }).parse(d))
   .handler(async ({ data }) => {
     const { db, user } = await ctx(data.initData);
-    if (user.games_today >= GAME_DAILY_CAP) throw new Error("وصلت للحد اليومي للألعاب");
+    if (user.games_today >= GAME_DAILY_CAP) throw new Error("Daily game limit reached");
     await consumeAd(db, user.tg_id, "game");
     const { data: s } = await db.from("game_sessions").insert({ user_id: user.tg_id, game: data.game }).select("id").single();
     await db.from("users").update({ games_today: user.games_today + 1 }).eq("tg_id", user.tg_id);
@@ -231,8 +231,8 @@ export const finishRush = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { db, user } = await ctx(data.initData);
     const { data: s } = await db.from("game_sessions").select("*").eq("id", data.sessionId).eq("user_id", user.tg_id).eq("game", "rush").single();
-    if (!s || s.finished) throw new Error("انتهت الجولة");
-    if (Date.now() - new Date(s.started_at).getTime() < (RUSH_SECONDS - 2) * 1000) throw new Error("جولة غير صالحة");
+    if (!s || s.finished) throw new Error("Round already finished");
+    if (Date.now() - new Date(s.started_at).getTime() < (RUSH_SECONDS - 2) * 1000) throw new Error("Invalid round");
     const reward = rushReward(data.score);
     const { data: upd } = await db.from("game_sessions").update({ finished: true, reward }).eq("id", s.id).eq("finished", false).select("id");
     if (upd?.length && reward > 0) await db.rpc("add_balance", { _uid: user.tg_id, _amount: reward });
