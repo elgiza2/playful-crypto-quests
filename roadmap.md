@@ -31,3 +31,5 @@
 - [x] 5x more ads without heavy annoyance
 - [x] Channel post announcing the rare NFT collection
 - [x] Deploy to Vercel after finishing
+- [ ] 4 more complete, clean games (Snake, Breaker, Merge, Pairs)
+- [ ] Every NFT limited to 10 copies
