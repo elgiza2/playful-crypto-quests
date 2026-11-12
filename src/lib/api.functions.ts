@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
-  AD_DAILY_CAP, AD_REWARD, AD_TOTAL_CAP, BASE_RATE_PER_HOUR, GAME_DAILY_CAP, MIN_WITHDRAW, REF_PERCENT, RUSH_SECONDS,
+  ARCADE_GAMES, AD_DAILY_CAP, AD_REWARD, AD_TOTAL_CAP, BASE_RATE_PER_HOUR, GAME_DAILY_CAP, MIN_WITHDRAW, REF_PERCENT, RUSH_SECONDS,
   SESSION_HOURS, SPIN_PRIZES, SPIN_WEIGHTS, miningAmount, rushReward,
 } from "./economy";
 
@@ -224,7 +224,7 @@ export const requestWithdraw = createServerFn({ method: "POST" })
 
 /* ---------- Games ---------- */
 export const startGame = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => Auth.extend({ game: z.enum(["rush", "spin", "stack", "dash"]) }).parse(d))
+  .inputValidator((d: unknown) => Auth.extend({ game: z.enum(["rush", "spin", ...ARCADE_GAMES]) }).parse(d))
   .handler(async ({ data }) => {
     const { db, user } = await ctx(data.initData);
     if (user.games_today >= GAME_DAILY_CAP) throw new Error("Daily game limit reached");
@@ -257,7 +257,7 @@ export const finishRush = createServerFn({ method: "POST" })
   });
 
 export const finishArcade = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => Auth.extend({ sessionId: z.string().uuid(), game: z.enum(["stack", "dash"]), score: z.number().int().min(0).max(1000) }).parse(d))
+  .inputValidator((d: unknown) => Auth.extend({ sessionId: z.string().uuid(), game: z.enum(ARCADE_GAMES), score: z.number().int().min(0).max(1000) }).parse(d))
   .handler(async ({ data }) => {
     const { ARCADE_MIN_MS_PER_POINT, arcadeReward } = await import("./economy");
     const { db, user } = await ctx(data.initData);

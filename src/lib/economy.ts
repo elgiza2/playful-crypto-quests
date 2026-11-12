@@ -36,10 +36,12 @@ export function rushReward(score: number) {
 export const fmt = (n: number, d = 2) =>
   Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: 0 });
 
-/** Arcade games (Stack, Dash): reward per point, capped; minimum real time per point (anti-cheat). */
+/** Arcade games: reward per point, capped; minimum real time per point (anti-cheat). */
+export const ARCADE_GAMES = ["stack", "dash", "snake", "breaker", "merge", "pairs"] as const;
+export type ArcadeGame = (typeof ARCADE_GAMES)[number];
 export const ARCADE_REWARD_PER_POINT = 0.08;
 export const ARCADE_MAX_POINTS = 40; // max 3.2 NOT per round
-export const ARCADE_MIN_MS_PER_POINT = { stack: 450, dash: 800 } as const;
+export const ARCADE_MIN_MS_PER_POINT: Record<ArcadeGame, number> = { stack: 450, dash: 800, snake: 600, breaker: 300, merge: 1500, pairs: 1000 };
 export function arcadeReward(score: number) {
   const s = Math.max(0, Math.min(ARCADE_MAX_POINTS, Math.floor(score)));
   return Math.round(s * ARCADE_REWARD_PER_POINT * 100) / 100;

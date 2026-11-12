@@ -23,3 +23,15 @@ describe("rules set on 2026-11-12", () => {
   it("the 5 TON NFT mines 1000 NOT per hour", () => expect(nftRate(5)).toBe(1000));
   it("rewarded ads per day are 5x the original 30", () => expect(AD_DAILY_CAP).toBe(150));
 });
+
+import { ARCADE_GAMES, ARCADE_MIN_MS_PER_POINT, arcadeReward } from "@/lib/economy";
+describe("arcade games", () => {
+  it("has six games, each with an anti-cheat time per point", () => {
+    expect(ARCADE_GAMES).toHaveLength(6);
+    for (const g of ARCADE_GAMES) expect(ARCADE_MIN_MS_PER_POINT[g]).toBeGreaterThan(0);
+  });
+  it("pays 0.08 NOT per point capped at 40 points", () => {
+    expect(arcadeReward(10)).toBe(0.8);
+    expect(arcadeReward(999)).toBe(3.2);
+  });
+});
