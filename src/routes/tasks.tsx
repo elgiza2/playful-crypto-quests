@@ -5,8 +5,8 @@ import { Check, Copy, Gamepad2, Link2, Megaphone, Play, Star, Users } from "luci
 import { AppShell, GlassCard, PillButton } from "@/components/AppShell";
 import { useAction, useMe } from "@/hooks/use-app";
 import { claimTask, listFriends, listTasks, recordAd } from "@/lib/api.functions";
-import { REF_BONUS, REF_PERCENT, fmt } from "@/lib/economy";
-import { haptic, openLink } from "@/lib/telegram";
+import { REF_BONUS, REF_PERCENT, TASK_AD_GAP_MS, fmt } from "@/lib/economy";
+import { haptic, maybeAd, openLink } from "@/lib/telegram";
 
 
 export const Route = createFileRoute("/tasks")({
