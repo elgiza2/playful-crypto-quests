@@ -65,10 +65,13 @@ export function SnakeGame({ onScore, onOver }: GameProps) {
   useSwipe(ref, (d) => {
     const s = st.current; if (s.dead) return;
     const v = VEC[d], last = s.queue[s.queue.length - 1] ?? s.dir;
+    if (!s.started) {
+      if (v.x === -s.dir.x && v.y === -s.dir.y) s.snake.reverse();
+      s.dir = v; s.started = true; return;
+    }
     if (v.x === -last.x && v.y === -last.y) return;
     if (v.x === last.x && v.y === last.y) return;
     if (s.queue.length < 2) s.queue.push(v);
-    s.started = true;
   });
   return <canvas ref={ref} className={`block w-full touch-none ${PLAY_H}`} />;
 }
