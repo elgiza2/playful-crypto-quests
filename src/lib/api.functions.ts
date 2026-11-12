@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
-  AD_DAILY_CAP, AD_REWARD, BASE_RATE_PER_HOUR, GAME_DAILY_CAP, MIN_WITHDRAW, REF_PERCENT, RUSH_SECONDS,
+  AD_DAILY_CAP, AD_REWARD, AD_TOTAL_CAP, BASE_RATE_PER_HOUR, GAME_DAILY_CAP, MIN_WITHDRAW, REF_PERCENT, RUSH_SECONDS,
   SESSION_HOURS, SPIN_PRIZES, SPIN_WEIGHTS, miningAmount, rushReward,
 } from "./economy";
 
@@ -52,13 +52,13 @@ export const getMe = createServerFn({ method: "POST" }).inputValidator((d: unkno
 });
 
 export const recordAd = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => Auth.extend({ purpose: z.enum(["mining", "game", "reward", "withdraw"]) }).parse(d))
+  .inputValidator((d: unknown) => Auth.extend({ purpose: z.enum(["mining", "game", "reward", "withdraw", "claim", "task"]) }).parse(d))
   .handler(async ({ data }) => {
     const { db, user } = await ctx(data.initData);
-    if (user.ads_today >= AD_DAILY_CAP * 3) throw new Error("Daily ad limit reached");
+    if (user.ads_today >= AD_TOTAL_CAP) throw new Error("Daily ad limit reached");
     const reward = data.purpose === "reward" && user.ads_today < AD_DAILY_CAP ? AD_REWARD : 0;
     await db.from("users").update({ ads_today: user.ads_today + 1, balance: Number(user.balance) + reward }).eq("tg_id", user.tg_id);
-    if (data.purpose !== "reward") await db.from("ad_events").insert({ user_id: user.tg_id, purpose: data.purpose });
+    if (["mining", "game", "withdraw"].includes(data.purpose)) await db.from("ad_events").insert({ user_id: user.tg_id, purpose: data.purpose });
     return { reward, adsToday: user.ads_today + 1 };
   });
 
@@ -145,8 +145,12 @@ export const listServers = createServerFn({ method: "POST" }).inputValidator((d:
     db.from("servers").select("*").eq("active", true).order("sort"),
     db.from("user_servers").select("server_id, expires_at").eq("user_id", user.tg_id).gt("expires_at", new Date().toISOString()),
   ]);
+  const ids = (servers ?? []).map((s) => s.id);
+  const { data: soldRows } = ids.length ? await db.from("user_servers").select("server_id").in("server_id", ids) : { data: [] as { server_id: string }[] };
+  const sold = new Map<string, number>();
+  for (const r of soldRows ?? []) sold.set(r.server_id, (sold.get(r.server_id) ?? 0) + 1);
   return {
-    servers: (servers ?? []).map((s) => ({ id: s.id, name: s.name, image: s.image, tier: s.tier, price: Number(s.price_ton), rate: Number(s.rate_per_hour), days: s.duration_days })),
+    servers: (servers ?? []).map((s) => ({ id: s.id, name: s.name, image: s.image, tier: s.tier, price: Number(s.price_ton), rate: Number(s.rate_per_hour), days: s.duration_days, supply: s.max_supply as number | null, sold: sold.get(s.id) ?? 0 })),
     owned: (mine ?? []).map((m) => ({ serverId: m.server_id, expiresAt: m.expires_at })),
     address: process.env["TON_PAYMENT_ADDRESS"]!,
   };
@@ -157,7 +161,11 @@ export const createPayment = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { db, user } = await ctx(data.initData);
     const { data: s } = await db.from("servers").select("*").eq("id", data.serverId).single();
-    if (!s) throw new Error("not found");
+    if (!s || !s.active) throw new Error("not found");
+    if (s.max_supply) {
+      const { count } = await db.from("user_servers").select("id", { count: "exact", head: true }).eq("server_id", s.id);
+      if ((count ?? 0) >= s.max_supply) throw new Error("Sold out");
+    }
     const memo = `NR${user.tg_id.toString(36)}${Math.random().toString(36).slice(2, 7)}`.toUpperCase();
     const { data: p } = await db.from("payments").insert({ user_id: user.tg_id, server_id: s.id, amount_ton: s.price_ton, memo }).select("id").single();
     return { id: p!.id, memo, amount: Number(s.price_ton), address: process.env["TON_PAYMENT_ADDRESS"]! };

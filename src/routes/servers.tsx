@@ -7,7 +7,7 @@ import { useAction, useMe } from "@/hooks/use-app";
 import { checkPayment, createPayment, listServers } from "@/lib/api.functions";
 import { TON_ICON, fmt } from "@/lib/economy";
 import { useTelegramBack } from "@/lib/telegram";
-const IMAGES = import.meta.glob("@/assets/servers/*.webp", { eager: true, import: "default" }) as Record<string, string>;
+const IMAGES = import.meta.glob("@/assets/nfts/*.webp", { eager: true, import: "default" }) as Record<string, string>;
 const img = (key: string) => Object.entries(IMAGES).find(([k]) => k.endsWith(`/${key}.webp`))?.[1];
 
 const TonKit = lazy(() => import("@/components/ton/TonKit"));
@@ -15,18 +15,19 @@ const TonKit = lazy(() => import("@/components/ton/TonKit"));
 export const Route = createFileRoute("/servers")({
   head: () => ({
     meta: [
-      { title: "Servers — NotRig" },
-      { name: "description", content: "Activate stronger mining servers with TON." },
-      { property: "og:title", content: "Servers — NotRig" },
-      { property: "og:description", content: "Boost NOT mining with paid servers." },
+      { title: "NFTs — NotRig" },
+      { name: "description", content: "Own a rare character NFT and mine up to 20,000 NOT per hour." },
+      { property: "og:title", content: "NFTs — NotRig" },
+      { property: "og:description", content: "Rare character NFTs that boost NOT mining." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: () => <AppShell title="Servers"><Servers /></AppShell>,
+  component: () => <AppShell title="NFTs"><Servers /></AppShell>,
 });
 
-type Srv = { id: string; name: string; image: string; tier: number; price: number; rate: number; days: number };
+type Srv = { id: string; name: string; image: string; tier: number; price: number; rate: number; days: number; supply: number | null; sold: number };
+const left = (s: Srv) => (s.supply == null ? null : Math.max(0, s.supply - s.sold));
 
 function Servers() {
   const { initData } = useMe();
@@ -54,6 +55,7 @@ function Servers() {
   if (!initData || !data) return null;
 
   const open = async (s: Srv) => {
+    if (left(s) === 0 && !data.owned.some((o) => o.serverId === s.id)) return;
     setSel(s); setState("idle"); setErr("");
     const r = await act(() => createPayment({ data: { initData, serverId: s.id } }));
     if (r) setPay(r);
@@ -66,11 +68,11 @@ function Servers() {
         <GlassCard className="flex flex-col items-center pt-8 text-center">
           <img src={img(sel.image)} alt={sel.name} width={384} height={384} className="h-56 w-56 rounded-3xl object-cover" />
           <p className="mt-4 text-2xl font-extrabold">{sel.name}</p>
-          <p className="text-sm text-muted-foreground">Tier {sel.tier}</p>
+          <p className="text-sm text-muted-foreground">{sel.supply ? `Limited edition of ${sel.supply}` : `Tier ${sel.tier}`}</p>
           <div className="mt-5 grid w-full grid-cols-3 gap-2">
             <Spec label="Speed" value={`+${fmt(sel.rate)}/h`} />
             <Spec label="Duration" value={`${sel.days} days`} />
-            <Spec label="Total" value={`${fmt(sel.rate * 24 * sel.days, 0)}`} />
+            <Spec label="Left" value={left(sel) == null ? "∞" : `${left(sel)}`} />
           </div>
         </GlassCard>
         {owned && <p className="text-center text-xs font-semibold text-success">Active until {new Date(owned.expiresAt).toLocaleDateString("en-US")}</p>}
@@ -93,6 +95,11 @@ function Servers() {
 
   return (
     <div className="space-y-4">
+      <div>
+        <p className="text-[11px] uppercase tracking-widest text-muted-foreground">Limited collection</p>
+        <p className="font-serif-display text-4xl leading-none">Rare NFTs</p>
+        <p className="mt-2 text-sm text-muted-foreground">Each character mines NOT for you for 30 days. Only a few copies of each exist.</p>
+      </div>
       <Suspense fallback={null}><TonKit /></Suspense>
       <div className="grid grid-cols-2 gap-3">
         {(data.servers as Srv[]).map((s) => {
@@ -105,7 +112,7 @@ function Servers() {
               <p className="tabular text-[11px] text-muted-foreground">+{fmt(s.rate)} NOT / hour</p>
               <div className="hairline my-3 w-full" />
               <span className="flex w-full items-center justify-between text-xs">
-                <span className="text-dim">Tier {s.tier}</span>
+                <span className="text-dim">{left(s) === 0 ? "Sold out" : left(s) == null ? `Tier ${s.tier}` : `${left(s)} left`}</span>
                 <span className="flex items-center gap-1 font-semibold"><img src={TON_ICON} alt="" className="h-3.5 w-3.5 rounded-full" />{s.price}</span>
               </span>
             </button>

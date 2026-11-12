@@ -2,18 +2,18 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Gem, CircleCheckBig, Joystick, Cpu, WalletMinimal } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMe } from "@/hooks/use-app";
-import { useTelegramBack } from "@/lib/telegram";
-import { useCallback } from "react";
+import { startAutoAds, useTelegramBack } from "@/lib/telegram";
+import { useCallback, useEffect } from "react";
 import { PrismBackground } from "@/components/PrismBackground";
 import { useQuery } from "@tanstack/react-query";
 import { adminWhoAmI } from "@/lib/admin.functions";
-import { NOT_ICON, fmt } from "@/lib/economy";
+import { AUTO_AD_SETTINGS, NOT_ICON, fmt } from "@/lib/economy";
 
 const TABS = [
   { to: "/", label: "Mine", icon: Gem },
   { to: "/tasks", label: "Tasks", icon: CircleCheckBig },
   { to: "/games", label: "Games", icon: Joystick },
-  { to: "/servers", label: "Servers", icon: Cpu },
+  { to: "/servers", label: "NFTs", icon: Cpu },
   { to: "/wallet", label: "Wallet", icon: WalletMinimal },
 ] as const;
 
@@ -24,6 +24,7 @@ export function AppShell({ children, title }: { children: ReactNode; title: stri
   const { data: who } = useQuery({ queryKey: ["who", initData], queryFn: () => adminWhoAmI({ data: { initData: initData! } }), enabled: !!initData, staleTime: 600_000 });
   const isAdmin = !!who?.role;
   useTelegramBack(path !== "/" ? goBack : null);
+  useEffect(() => { if (initData) startAutoAds({ ...AUTO_AD_SETTINGS }); }, [initData]);
 
   return (
     <div className="mx-auto min-h-dvh max-w-md px-4 pb-32" style={{ paddingTop: "calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px) + 12px)" }}>

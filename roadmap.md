@@ -25,8 +25,9 @@
 - [x] Servers start at 0.5 TON
 - [x] Invite tasks start at 100 friends
 - [x] 5 ads before each withdrawal
-- [ ] NFTs = character portraits, 5–100 TON, cheapest mines 1000 NOT/h
-- [ ] Min withdraw 2000 NOT
-- [ ] 6 channel posts daily (image + bold text + app link)
-- [ ] 5x more ads without heavy annoyance
-- [ ] Channel post announcing the rare NFT collection
+- [x] NFTs = character portraits, 5–100 TON, cheapest mines 1000 NOT/h
+- [x] Min withdraw 2000 NOT
+- [x] 6 channel posts daily (image + bold text + app link)
+- [x] 5x more ads without heavy annoyance
+- [x] Channel post announcing the rare NFT collection
+- [x] Deploy to Vercel after finishing

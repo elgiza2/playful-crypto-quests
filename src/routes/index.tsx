@@ -57,7 +57,10 @@ function Mine() {
   };
   const claim = async () => {
     setBusy(true);
-    await act(() => claimMining({ data: { initData } }), (r) => `+${fmt(r.amount, 3)} NOT`);
+    await act(async () => {
+      await showAd().then(() => recordAd({ data: { initData, purpose: "claim" } })).catch(() => {});
+      return claimMining({ data: { initData } });
+    }, (r) => `+${fmt(r.amount, 3)} NOT`);
     setBusy(false);
   };
   const adReward = async () => {
