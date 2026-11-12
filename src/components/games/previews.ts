@@ -56,11 +56,10 @@ export function drawPreview(game: GameId, ctx: Ctx, W: number, H: number, ms: nu
     const ox = cx - (cols * cw + (cols - 1) * g) / 2, oy = cy - (rows * cw + (rows - 1) * g) / 2;
     for (let i = 0; i < cols * rows; i++) {
       const x = ox + (i % cols) * (cw + g), y = oy + Math.floor(i / cols) * (cw + g);
-      const phase = (t * 0.8 + i * 0.37) % 4, open = phase < 1.4;
-      const sx = Math.abs(Math.cos(Math.min(1, Math.max(0, phase < 0.3 ? phase / 0.3 : phase > 1.1 && phase < 1.4 ? (1.4 - phase) / 0.3 : 1)) * Math.PI / 2 + (open ? Math.PI / 2 : 0)));
-      const w = cw * (open ? 1 - sx : 1);
-      if (open) { const hue = (i * 61 + 180) % 360; ctx.fillStyle = `hsl(${hue} 90% 64%)`; }
-      else ctx.fillStyle = "rgba(255,255,255,0.08)";
+      const phase = (t * 0.8 + i * 0.37) % 4;
+      const f = phase < 0.25 ? phase / 0.25 : phase < 1.15 ? 1 : phase < 1.4 ? (1.4 - phase) / 0.25 : 0;
+      const open = f > 0.5, w = cw * Math.abs(Math.cos(f * Math.PI));
+      ctx.fillStyle = open ? `hsl(${(i * 61 + 180) % 360} 90% 64%)` : "rgba(255,255,255,0.08)";
       roundRect(ctx, x + (cw - w) / 2, y, Math.max(2, w), cw, 9); ctx.fill();
       if (!open) { ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.beginPath(); ctx.arc(x + cw / 2, y + cw / 2, 2.5, 0, Math.PI * 2); ctx.fill(); }
     }

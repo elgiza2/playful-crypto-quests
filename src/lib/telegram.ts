@@ -69,3 +69,9 @@ export function useTelegramBack(handler: (() => void) | null) {
     return () => { const i = backStack.lastIndexOf(handler); if (i >= 0) backStack.splice(i, 1); syncBack(); };
   }, [handler]);
 }
+
+/** Stops Telegram from closing/minimizing the app on vertical swipes while a game is running. */
+export function lockSwipes(on: boolean) {
+  const wa = getWebApp();
+  try { if (on) wa?.disableVerticalSwipes?.(); else wa?.enableVerticalSwipes?.(); } catch { /* old clients */ }
+}
