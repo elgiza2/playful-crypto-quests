@@ -1,6 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { tg, appUrl, botUsername, type TgUser } from "./tg.server";
-import { OWNER_USERNAMES, REF_BONUS, fmt, NOT_JETTON } from "./economy";
+import { OWNER_USERNAMES, REF_BONUS, MIN_WITHDRAW, fmt, NOT_JETTON } from "./economy";
 
 const db = supabaseAdmin;
 /* Custom emoji (packs Des_Ch_9722f_by_TgEmodziBot + TgAndroidIcons). Falls back to the plain emoji when unsupported. */
@@ -161,6 +161,14 @@ export async function handleUpdate(update: any) {
 
 /* ---------------- Scheduled jobs ---------------- */
 
+/** Posts a photo with bold caption and an "Open NotRig" button that launches the Mini App. Falls back to text. */
+export async function postToChannel(html: string, photoUrl: string) {
+  const bot = await botUsername();
+  const reply_markup = { inline_keyboard: [[btn("Open NotRig", "🚀", { url: `https://t.me/${bot}?startapp` }, "primary")]] };
+  const r = await tg("sendPhoto", { chat_id: COMMUNITY_CHAT, photo: photoUrl, caption: html, parse_mode: "HTML", reply_markup }).catch(() => ({ ok: false }));
+  if (!r.ok) await tg("sendMessage", { chat_id: COMMUNITY_CHAT, text: html, parse_mode: "HTML", reply_markup });
+}
+
 const NOTIFS = [
   "<b>⛏️ Your mining session may be done!</b>\nClaim your NOT and start a new session now.",
   "<b>🎁 New tasks are waiting!</b>\nComplete them to stack more NOT today.",
@@ -172,16 +180,16 @@ const NOTIFS = [
   "<b>📺 Watch an ad, earn NOT instantly</b>\nYou still have ad views left today.",
 ];
 
-const NEWS = [
-  "<b>📊 Market Update</b>\n\n<b>NOT</b> price: <b>${price}$</b>\nNotRig miners: <b>${users}</b>\n\nKeep mining 💎",
-  "<b>⛏️ Tip of the day</b>\n\nWatch an ad before every session and finish the daily ad tasks for bonus rewards.",
-  "<b>🔥 The NotRig community is growing!</b>\n\nWe just hit <b>${users}</b> miners. Invite friends and earn 10% of their mining.",
-  "<b>💎 About Notcoin</b>\n\nNOT is one of the biggest tokens on TON and is listed on DYOR. Current price: <b>${price}$</b>",
-  "<b>🎮 Daily challenge</b>\n\nSet a high score in Coin Rush and drop your screenshot below 👇",
-  "<b>🚀 Servers</b>\n\nThe Quantum server mines 120 NOT per hour. Check every server in the app.",
-  "<b>🎁 Daily gifts</b>\n\nKeep the bot active so your daily gift lands in your chat.",
-  "<b>📈 Stats</b>\n\nTotal mined: <b>${mined} NOT</b>\nPrice: <b>${price}$</b>",
-  "<b>💡 Did you know?</b>\n\nEvery invite task gives you an extra bonus on top of the friend reward.",
+/** Community posts: image (served from /images/posts) + bold text. Placeholders: ${price} ${users} ${mined} */
+const NEWS: { img: string; text: string }[] = [
+  { img: "mining", text: "<b>Market update</b>\n\n<b>NOT price: ${price}$</b>\n<b>NotRig miners: ${users}</b>\n\n<b>Start a fresh 3 hour session and keep stacking NOT.</b>" },
+  { img: "nfts", text: "<b>Rare NFT collection</b>\n\n<b>16 hand drawn characters, each with a limited number of copies.</b>\n<b>The cheapest one mines 1,000 NOT every hour. The rarest mines 20,000.</b>\n\n<b>When a character sells out, it is gone.</b>" },
+  { img: "rewards", text: "<b>New tasks are live</b>\n\n<b>Complete tasks, watch quick ads and collect NOT in seconds.</b>\n<b>Daily gifts also land right in your bot chat.</b>" },
+  { img: "games", text: "<b>Play and earn</b>\n\n<b>Stack and Dash are waiting for you.</b>\n<b>Every round pays NOT. Beat your best score today.</b>" },
+  { img: "friends", text: "<b>Invite and earn</b>\n\n<b>Every friend you invite pays you ${ref} NOT.</b>\n<b>Plus 10% of everything they mine, forever.</b>" },
+  { img: "wallet", text: "<b>Withdrawals</b>\n\n<b>Withdraw from ${minw} NOT straight to your TON wallet.</b>\n<b>Total mined by the community: ${mined} NOT</b>" },
+  { img: "mining", text: "<b>Tip of the day</b>\n\n<b>Start mining before you sleep and claim when you wake up.</b>\n<b>A rare NFT multiplies every session.</b>" },
+  { img: "nfts", text: "<b>Which character is yours?</b>\n\n<b>From Frost Fox to King Leo, every NFT boosts your mining for 30 days.</b>\n<b>Only 10 copies of King Leo exist.</b>" },
 ];
 
 const deco = (t: string) => Object.keys(CE).reduce((acc, ch) => acc.split(ch).join(e(ch)), t);
@@ -189,7 +197,7 @@ const deco = (t: string) => Object.keys(CE).reduce((acc, ch) => acc.split(ch).jo
 const SLOTS = {
   notify: [8, 13, 19, 22],
   gift: [17],
-  news: [10, 16, 21],
+  news: [9, 12, 15, 18, 21, 23], // 6 community posts per day (Cairo time)
 };
 
 function cairoNow() {
@@ -250,13 +258,11 @@ export async function runDueJobs(budget = 25) {
         db.from("users").select("total_mined").order("total_mined", { ascending: false }).limit(1000),
       ]);
       const total = (mined ?? []).reduce((s, u) => s + Number(u.total_mined), 0);
-      const idx = (new Date(date).getTime() / 86400000 + n) % NEWS.length;
-      const body = deco(NEWS[Math.floor(idx)]!).replace("${price}", price ? price.toFixed(6) : "—").replace("${users}", fmt(users ?? 0, 0)).replace("${mined}", fmt(total, 0));
-      const bot = await botUsername();
-      await tg("sendMessage", {
-        chat_id: COMMUNITY_CHAT, parse_mode: "HTML", text: body,
-        reply_markup: { inline_keyboard: [[btn("Start Mining", "🚀", { url: `https://t.me/${bot}?start=news` }, "primary")]] },
-      });
+      const day = Math.floor(new Date(date).getTime() / 86400000);
+      const post = NEWS[(day * SLOTS.news.length + SLOTS.news.indexOf(n)) % NEWS.length]!;
+      const body = post.text.split("${price}").join(price ? price.toFixed(6) : "—").split("${users}").join(fmt(users ?? 0, 0))
+        .split("${mined}").join(fmt(total, 0)).split("${ref}").join(String(REF_BONUS)).split("${minw}").join(fmt(MIN_WITHDRAW, 0));
+      await postToChannel(body, `${appUrl()}/images/posts/${post.img}.jpg`);
       await db.from("news_posts").insert({ body });
     }
   }
