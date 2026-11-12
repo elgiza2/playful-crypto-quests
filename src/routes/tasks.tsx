@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, Copy, Gamepad2, Link2, Megaphone, Play, Star, Users } from "lucide-react";
 import { AppShell, GlassCard, PillButton } from "@/components/AppShell";
 import { useAction, useMe } from "@/hooks/use-app";
-import { claimTask, listFriends, listTasks } from "@/lib/api.functions";
+import { claimTask, listFriends, listTasks, recordAd } from "@/lib/api.functions";
 import { REF_BONUS, REF_PERCENT, fmt } from "@/lib/economy";
 import { haptic, openLink } from "@/lib/telegram";
 
@@ -40,7 +40,10 @@ function Tasks() {
     if ((t.kind === "link" || t.kind === "channel") && t.url && !opened[t.id]) {
       openLink(t.url); setOpened((o) => ({ ...o, [t.id]: true })); return;
     }
-    act(() => claimTask({ data: { initData, taskId: t.id } }), (r) => `+${fmt(r.reward)} NOT`);
+    act(async () => {
+      if (await maybeAd("task", TASK_AD_GAP_MS)) await recordAd({ data: { initData, purpose: "task" } }).catch(() => {});
+      return claimTask({ data: { initData, taskId: t.id } });
+    }, (r) => `+${fmt(r.reward)} NOT`);
   };
 
   return (
