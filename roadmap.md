@@ -30,3 +30,4 @@
 - [ ] 6 channel posts daily (image + bold text + app link)
 - [ ] 5x more ads without heavy annoyance
 - [ ] Channel post announcing the rare NFT collection
+- [ ] Deploy to Vercel after finishing
