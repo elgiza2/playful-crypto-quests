@@ -24,6 +24,7 @@ export function PairsGame({ onScore, onOver }: GameProps) {
   const lock = useRef(false);
   const done = useRef(false);
   const scoreRef = useRef(0); scoreRef.current = score;
+  const cardsRef = useRef(cards); cardsRef.current = cards;
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -46,11 +47,9 @@ export function PairsGame({ onScore, onOver }: GameProps) {
     if (a.icon === b.icon) {
       setTimeout(() => {
         const s = scoreRef.current + 1; setScore(s); onScore(s); haptic("success");
-        setCards((cs) => {
-          const upd = cs.map((x) => (x.icon === a.icon ? { ...x, done: true } : x));
-          if (upd.every((x) => x.done)) setTimeout(() => { setCards(deal()); setBoards((n) => n + 1); setEndAt((e) => e + PAIRS_BOARD_BONUS * 1000); }, 450);
-          return upd;
-        });
+        const upd = cardsRef.current.map((x) => (x.icon === a.icon ? { ...x, done: true } : x));
+        setCards(upd);
+        if (upd.every((x) => x.done)) setTimeout(() => { if (done.current) return; setCards(deal()); setBoards((n) => n + 1); setEndAt((e) => e + PAIRS_BOARD_BONUS * 1000); }, 450);
         lock.current = false;
       }, 220);
     } else {
