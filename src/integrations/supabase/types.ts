@@ -2240,6 +2240,7 @@ export type Database = {
           duration_days: number
           id: string
           image: string
+          max_supply: number | null
           name: string
           price_ton: number
           rate_per_hour: number
@@ -2251,6 +2252,7 @@ export type Database = {
           duration_days?: number
           id?: string
           image?: string
+          max_supply?: number | null
           name: string
           price_ton: number
           rate_per_hour: number
@@ -2262,6 +2264,7 @@ export type Database = {
           duration_days?: number
           id?: string
           image?: string
+          max_supply?: number | null
           name?: string
           price_ton?: number
           rate_per_hour?: number
