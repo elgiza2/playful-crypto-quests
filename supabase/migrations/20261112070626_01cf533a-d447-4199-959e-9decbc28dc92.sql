@@ -1,0 +1,1 @@
+UPDATE public.servers SET max_supply = 10 WHERE max_supply IS NOT NULL;
