@@ -45,7 +45,7 @@ function Wallet() {
       }
       setAdStep(0);
       return createWithdrawFee({ data: { initData } });
-    }, () => "Now pay the 0.1 TON fee")
+    }, () => "Now pay the 0.15 TON fee")
       .then((r) => { setAdStep(0); if (r) setFee(r); });
 
   const confirmFee = async () => {
@@ -86,11 +86,11 @@ function Wallet() {
             className="tabular flex-1 rounded-2xl border border-glass-border bg-secondary px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
           <PillButton tone="ghost" className="text-xs" onClick={() => setAmount(String(Math.floor(me.balance)))}>Max</PillButton>
         </div>
-        <PillButton className="w-full" onClick={submit} disabled={Number(amount) < MIN_WITHDRAW || Number(amount) > me.balance || address.length < 48 || adStep > 0 || !!fee}>{adStep ? `Ad ${adStep} of ${WITHDRAW_ADS}…` : `Watch ${WITHDRAW_ADS} ads & withdraw (0.1 TON fee)`}</PillButton>
+        <PillButton className="w-full" onClick={submit} disabled={Number(amount) < MIN_WITHDRAW || Number(amount) > me.balance || address.length < 48 || adStep > 0 || !!fee}>{adStep ? `Ad ${adStep} of ${WITHDRAW_ADS}…` : `Watch ${WITHDRAW_ADS} ads & withdraw (0.15 TON fee)`}</PillButton>
         {fee && (
           <div className="space-y-2 rounded-2xl border border-glass-border p-3">
-            <p className="text-center text-sm font-bold">{feeState === "waiting" ? "Confirming fee on TON…" : "Pay 0.1 TON network fee to submit"}</p>
-            {feeState === "idle" && <Suspense fallback={null}><TonKit pay={fee} label="Pay 0.1 TON fee" onSent={confirmFee} /></Suspense>}
+            <p className="text-center text-sm font-bold">{feeState === "waiting" ? "Confirming fee on TON…" : "Pay 0.15 TON network fee to submit"}</p>
+            {feeState === "idle" && <Suspense fallback={null}><TonKit pay={fee} label="Pay 0.15 TON fee" onSent={confirmFee} /></Suspense>}
           </div>
         )}
         <p className="text-center text-xs text-dim">Every withdrawal is reviewed by an admin, then sent automatically.</p>

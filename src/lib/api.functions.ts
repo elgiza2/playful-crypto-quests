@@ -196,7 +196,7 @@ export const checkPayment = createServerFn({ method: "POST" })
   });
 
 /* ---------- Withdraw ---------- */
-export const WITHDRAW_FEE_TON = 0.1;
+export const WITHDRAW_FEE_TON = 0.15;
 export const createWithdrawFee = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Auth.parse(d))
   .handler(async ({ data }) => {
@@ -221,9 +221,9 @@ export const requestWithdraw = createServerFn({ method: "POST" })
     const since = new Date(Date.now() - 15 * 60_000).toISOString();
     const { data: ads } = await db.from("ad_events").select("id").eq("user_id", user.tg_id).eq("purpose", "withdraw").gt("created_at", since).limit(WITHDRAW_ADS);
     if ((ads ?? []).length < WITHDRAW_ADS) throw new Error(`Watch ${WITHDRAW_ADS} ads first`);
-    // 0.1 TON withdrawal fee must be confirmed on-chain with the unique memo.
+    // 0.15 TON withdrawal fee must be confirmed on-chain with the unique memo.
     const { data: fee } = await db.from("payments").select("*").eq("id", data.feeId).eq("user_id", user.tg_id).is("server_id", null).eq("status", "pending").single();
-    if (!fee) throw new Error("Pay the 0.1 TON fee first");
+    if (!fee) throw new Error("Pay the 0.15 TON fee first");
     const r = await fetch(`https://toncenter.com/api/v2/getTransactions?address=${process.env["TON_PAYMENT_ADDRESS"]}&limit=50`);
     const j: any = await r.json();
     const tx = (j.result ?? []).find((t: any) => (t.in_msg?.message ?? "").trim().toUpperCase() === fee.memo && Number(t.in_msg?.value ?? 0) >= Number(fee.amount_ton) * 1e9 * 0.99);
