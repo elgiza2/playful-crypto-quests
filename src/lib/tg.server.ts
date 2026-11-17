@@ -53,5 +53,5 @@ export async function botUsername() {
 }
 
 export function appUrl() {
-  return process.env["APP_URL"] || "https://notrig-eta.vercel.app";
+  return process.env["APP_URL"] || "https://playful-crypto-quests.lovable.app";
 }

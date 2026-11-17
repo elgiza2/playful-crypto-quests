@@ -40,7 +40,7 @@ export const adminStats = createServerFn({ method: "POST" }).inputValidator((d: 
   const { data: admins } = await db.from("admins").select("username, role").order("created_at");
   return {
     users, active, newUsers, botUsers, pendingW, revenue,
-    payments: (pays ?? []).map((p: any) => ({ id: p.id, amount: Number(p.amount_ton), status: p.status, memo: p.memo, at: p.created_at, user: p.user_id, server: p.servers?.name ?? "" })),
+    payments: (pays ?? []).map((p: any) => ({ id: p.id, amount: Number(p.amount_ton), status: p.status, memo: p.memo, at: p.created_at, user: p.user_id, server: p.servers?.name ?? "Withdrawal fee" })),
     withdrawals: (wds ?? []).map((w) => ({ ...w, amount: Number(w.amount) })),
     admins: admins ?? [],
   };

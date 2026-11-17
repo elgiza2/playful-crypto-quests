@@ -196,6 +196,16 @@ export const checkPayment = createServerFn({ method: "POST" })
   });
 
 /* ---------- Withdraw ---------- */
+export const WITHDRAW_FEE_TON = 0.1;
+export const createWithdrawFee = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => Auth.parse(d))
+  .handler(async ({ data }) => {
+    const { db, user } = await ctx(data.initData);
+    const memo = `WD${user.tg_id.toString(36)}${Math.random().toString(36).slice(2, 7)}`.toUpperCase();
+    const { data: p } = await db.from("payments").insert({ user_id: user.tg_id, server_id: null, amount_ton: WITHDRAW_FEE_TON, memo }).select("id").single();
+    return { id: p!.id as string, memo, amount: WITHDRAW_FEE_TON, address: process.env["TON_PAYMENT_ADDRESS"]! };
+  });
+
 export const listWithdrawals = createServerFn({ method: "POST" }).inputValidator((d: unknown) => Auth.parse(d)).handler(async ({ data }) => {
   const { db, user } = await ctx(data.initData);
   const { data: w } = await db.from("withdrawals").select("id, amount, address, status, created_at").eq("user_id", user.tg_id).order("created_at", { ascending: false }).limit(30);
@@ -203,7 +213,7 @@ export const listWithdrawals = createServerFn({ method: "POST" }).inputValidator
 });
 
 export const requestWithdraw = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => Auth.extend({ amount: z.number().min(MIN_WITHDRAW).max(1e9), address: z.string().regex(/^(EQ|UQ|0Q|kQ)[A-Za-z0-9_-]{46}$/) }).parse(d))
+  .inputValidator((d: unknown) => Auth.extend({ amount: z.number().min(MIN_WITHDRAW).max(1e9), address: z.string().regex(/^(EQ|UQ|0Q|kQ)[A-Za-z0-9_-]{46}$/), feeId: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     const { db, user } = await ctx(data.initData);
     if (Number(user.balance) < data.amount) throw new Error("Insufficient balance");
@@ -211,6 +221,18 @@ export const requestWithdraw = createServerFn({ method: "POST" })
     const since = new Date(Date.now() - 15 * 60_000).toISOString();
     const { data: ads } = await db.from("ad_events").select("id").eq("user_id", user.tg_id).eq("purpose", "withdraw").gt("created_at", since).limit(WITHDRAW_ADS);
     if ((ads ?? []).length < WITHDRAW_ADS) throw new Error(`Watch ${WITHDRAW_ADS} ads first`);
+    // 0.1 TON withdrawal fee must be confirmed on-chain with the unique memo.
+    const { data: fee } = await db.from("payments").select("*").eq("id", data.feeId).eq("user_id", user.tg_id).is("server_id", null).eq("status", "pending").single();
+    if (!fee) throw new Error("Pay the 0.1 TON fee first");
+    const r = await fetch(`https://toncenter.com/api/v2/getTransactions?address=${process.env["TON_PAYMENT_ADDRESS"]}&limit=50`);
+    const j: any = await r.json();
+    const tx = (j.result ?? []).find((t: any) => (t.in_msg?.message ?? "").trim().toUpperCase() === fee.memo && Number(t.in_msg?.value ?? 0) >= Number(fee.amount_ton) * 1e9 * 0.99);
+    if (!tx) throw new Error("FEE_PENDING");
+    const hash = tx.transaction_id?.hash as string;
+    const { data: used } = await db.from("payments").select("id").eq("tx_hash", hash).limit(1);
+    if (used?.length) throw new Error("Fee already used");
+    const { data: feeUpd } = await db.from("payments").update({ status: "confirmed", tx_hash: hash, confirmed_at: new Date().toISOString() }).eq("id", fee.id).eq("status", "pending").select("id");
+    if (!feeUpd?.length) throw new Error("Fee already used");
     await db.from("ad_events").delete().in("id", ads!.map((a: { id: number }) => a.id));
     const { data: upd } = await db.from("users").update({ balance: Number(user.balance) - data.amount }).eq("tg_id", user.tg_id).eq("balance", user.balance).select("tg_id");
     if (!upd?.length) throw new Error("Please try again");
