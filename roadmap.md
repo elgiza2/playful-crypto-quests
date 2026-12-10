@@ -3,7 +3,7 @@
 - [ ] Whole app + bot in English
 - [ ] Premium iOS glass redesign
 - [ ] Redeploy to Vercel
-- [ ] Community link t.me/shroaioo in bot + task
+- [x] Community link t.me/notminio in bot + task
 - [ ] Custom emoji from 2 packs in bot messages, colored buttons
 - [x] Launch post in channel
 - [x] Custom emoji + colored buttons

@@ -13,8 +13,8 @@ const CE: Record<string, string> = {
 const e = (ch: string) => (CE[ch] ? `<tg-emoji emoji-id="${CE[ch]}">${ch}</tg-emoji>` : ch);
 const btn = (text: string, ch: string, extra: Record<string, unknown>, style: "primary" | "success" | "danger") =>
   ({ text, style, ...(CE[ch] ? { icon_custom_emoji_id: CE[ch] } : {}), ...extra });
-export const COMMUNITY_URL = "https://t.me/shroaioo";
-export const COMMUNITY_CHAT = "@shroaioo";
+export const COMMUNITY_URL = "https://t.me/notminio";
+export const COMMUNITY_CHAT = "@notminio";
 
 const esc = (s: string) => s.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!);
 
