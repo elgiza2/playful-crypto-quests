@@ -4,6 +4,10 @@ import { OWNER_USERNAMES } from "./economy";
 
 const Auth = z.object({ initData: z.string().min(10).max(4096) });
 
+export function assertAdminRole(role: "owner" | "tasks" | null, need: "owner" | "tasks") {
+  if (!role || (need === "owner" && role !== "owner")) throw new Error("forbidden");
+}
+
 /** Owners: hard-coded list + admins.role='owner'. Task managers: admins.role='tasks'. */
 async function adminCtx(initData: string, need: "owner" | "tasks") {
   const { verifyInitData } = await import("./tg.server");
@@ -15,7 +19,7 @@ async function adminCtx(initData: string, need: "owner" | "tasks") {
     const { data } = await supabaseAdmin.from("admins").select("role").eq("username", uname).maybeSingle();
     role = (data?.role as "owner" | "tasks") ?? null;
   }
-  if (!role || (need === "owner" && role !== "owner")) throw new Error("forbidden");
+  assertAdminRole(role, need);
   return { db: supabaseAdmin, role };
 }
 
@@ -45,6 +49,30 @@ export const adminStats = createServerFn({ method: "POST" }).inputValidator((d: 
     admins: admins ?? [],
   };
 });
+
+export const adminRegisterTelegramWebhook = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => Auth.parse(d))
+  .handler(async ({ data }) => {
+    await adminCtx(data.initData, "owner");
+    const { appUrl, botToken, sha256Hex, tg } = await import("./tg.server");
+    const webhookUrl = `${appUrl().replace(/\/$/, "")}/api/public/telegram/webhook`;
+    const secret = (await sha256Hex(`tg-webhook:${botToken()}`)).slice(0, 48);
+    const registered = await tg("setWebhook", {
+      url: webhookUrl,
+      secret_token: secret,
+      allowed_updates: ["message", "callback_query"],
+    });
+    if (!registered.ok) {
+      console.error("Telegram webhook registration failed:", registered.error_code, registered.description);
+      throw new Error("Telegram could not register the bot. Check the bot token and try again.");
+    }
+    const info = await tg<{ url: string }>("getWebhookInfo", {});
+    if (!info.ok || info.result?.url !== webhookUrl) {
+      console.error("Telegram webhook verification failed:", info.error_code, info.description);
+      throw new Error("Telegram did not confirm the bot connection. Try again.");
+    }
+    return { ok: true };
+  });
 
 export const adminSetWithdrawal = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Auth.extend({ id: z.string().uuid(), status: z.enum(["paid", "rejected"]) }).parse(d))

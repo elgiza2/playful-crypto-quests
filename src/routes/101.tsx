@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pencil, Trash2, Plus, X } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { Bot, Pencil, Trash2, Plus, X } from "lucide-react";
 import { GlassCard, PillButton } from "@/components/AppShell";
 import { useAction, useInitData } from "@/hooks/use-app";
-import { adminDeleteTask, adminListTasks, adminSaveTask, adminSetAdmin, adminSetWithdrawal, adminStats, adminWhoAmI } from "@/lib/admin.functions";
+import { adminDeleteTask, adminListTasks, adminRegisterTelegramWebhook, adminSaveTask, adminSetAdmin, adminSetWithdrawal, adminStats, adminWhoAmI } from "@/lib/admin.functions";
 import { fmt } from "@/lib/economy";
 
 export const Route = createFileRoute("/101")({
@@ -56,6 +57,9 @@ function Wrap({ children }: { children: React.ReactNode }) {
 
 function Stats({ initData }: { initData: string }) {
   const act = useAction();
+  const registerWebhook = useServerFn(adminRegisterTelegramWebhook);
+  const [webhookStatus, setWebhookStatus] = useState("");
+  const [registeringWebhook, setRegisteringWebhook] = useState(false);
   const { data } = useQuery({ queryKey: ["stats", initData], queryFn: () => adminStats({ data: { initData } }), refetchInterval: 30_000 });
   if (!data) return <div className="glass h-32 animate-pulse rounded-3xl" />;
   const cards = [
@@ -69,6 +73,34 @@ function Stats({ initData }: { initData: string }) {
           <GlassCard key={l as string} className="p-3"><p className="text-[11px] text-muted-foreground">{l}</p><p className="tabular text-lg font-bold">{v}</p></GlassCard>
         ))}
       </div>
+      <GlassCard className="space-y-3">
+        <div className="flex items-center gap-3">
+          <Bot className="h-5 w-5 text-primary" />
+          <div>
+            <p className="font-bold">Telegram bot</p>
+            <p className="text-xs text-muted-foreground">Connect the new bot to this app.</p>
+          </div>
+        </div>
+        <PillButton
+          className="w-full"
+          disabled={registeringWebhook}
+          onClick={async () => {
+            setRegisteringWebhook(true);
+            setWebhookStatus("");
+            try {
+              await registerWebhook({ data: { initData } });
+              setWebhookStatus("Bot connected. Telegram confirmed the webhook.");
+            } catch {
+              setWebhookStatus("Could not connect the bot. Check its token and try again.");
+            } finally {
+              setRegisteringWebhook(false);
+            }
+          }}
+        >
+          {registeringWebhook ? "Connecting…" : "Register bot"}
+        </PillButton>
+        {webhookStatus && <p role="status" className="text-xs text-muted-foreground">{webhookStatus}</p>}
+      </GlassCard>
       <GlassCard className="p-0">
         <p className="px-4 pt-3 font-bold">Withdrawals</p>
         <div className="divide-y divide-border">

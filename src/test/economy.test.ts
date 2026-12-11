@@ -35,3 +35,12 @@ describe("arcade games", () => {
     expect(arcadeReward(999)).toBe(3.2);
   });
 });
+
+import { assertAdminRole } from "@/lib/admin.functions";
+describe("admin permissions", () => {
+  it("keeps Telegram webhook registration owner-only", () => {
+    expect(() => assertAdminRole("owner", "owner")).not.toThrow();
+    expect(() => assertAdminRole("tasks", "owner")).toThrow("forbidden");
+    expect(() => assertAdminRole(null, "owner")).toThrow("forbidden");
+  });
+});
