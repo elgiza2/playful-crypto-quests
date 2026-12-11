@@ -1,10 +1,13 @@
-// Browser-only Telegram WebApp + Monetag ad helpers.
+// Browser-only Telegram WebApp + AdsGram interstitial helpers.
 declare global {
   interface Window {
     Telegram?: { WebApp: any };
-    show_12231127?: (opts?: any) => Promise<void>;
+    Adsgram?: { init: (options: { blockId: string }) => { show: () => Promise<{ done: boolean }> } };
   }
 }
+
+const ADSGRAM_BLOCK_ID = "int-64014";
+let adController: ReturnType<NonNullable<Window["Adsgram"]>["init"]> | null = null;
 
 export function getWebApp() {
   return typeof window !== "undefined" ? window.Telegram?.WebApp : undefined;
@@ -21,20 +24,18 @@ export function haptic(kind: "light" | "medium" | "success" | "error" = "light")
   else h.impactOccurred(kind);
 }
 
-/** Shows a rewarded interstitial; resolves only when the ad finished. */
-export async function showAd(): Promise<void> {
-  for (let i = 0; i < 20 && !window.show_12231127; i++) await new Promise((r) => setTimeout(r, 150));
-  if (!window.show_12231127) throw new Error("Ad not available right now, try again shortly");
-  await window.show_12231127();
-}
-
-let autoAdsStarted = false;
-/** Starts Monetag's automatic in-app interstitials once per app session, with gentle frequency limits. */
-export async function startAutoAds(settings: Record<string, unknown>) {
-  if (autoAdsStarted || typeof window === "undefined") return;
-  autoAdsStarted = true;
-  for (let i = 0; i < 40 && !window.show_12231127; i++) await new Promise((r) => setTimeout(r, 500));
-  try { window.show_12231127?.({ type: "inApp", inAppSettings: settings }); } catch { /* ignore */ }
+/** Shows AdsGram's interstitial. This format must never be used to grant an ad-view reward. */
+export async function showAd(): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  for (let i = 0; i < 40 && !window.Adsgram; i++) await new Promise((r) => setTimeout(r, 150));
+  if (!window.Adsgram) return false;
+  try {
+    adController ??= window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+    const result = await adController.show();
+    return result.done === true;
+  } catch {
+    return false;
+  }
 }
 
 /** Shows an ad only if none was shown through this helper within `gapMs`; never blocks on ad errors. */
@@ -42,7 +43,9 @@ export async function maybeAd(key: string, gapMs: number): Promise<boolean> {
   const k = `ad-gap:${key}`;
   const last = Number(sessionStorage.getItem(k) || 0);
   if (Date.now() - last < gapMs) return false;
-  try { await showAd(); sessionStorage.setItem(k, String(Date.now())); return true; } catch { return false; }
+  const shown = await showAd();
+  if (shown) sessionStorage.setItem(k, String(Date.now()));
+  return shown;
 }
 
 export function openLink(url: string) {

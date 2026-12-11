@@ -8,8 +8,6 @@ export const TON_ICON = "/images/ton.png";
 
 export const BASE_RATE_PER_HOUR = 0.5; // NOT / hour without servers
 export const SESSION_HOURS = 3; // mining session length
-export const AD_REWARD = 1; // NOT per rewarded ad
-export const AD_DAILY_CAP = 150; // rewarded "Quick ad" views per day (5x the original 30)
 export const AD_TOTAL_CAP = 600; // all ad views per user per day, any purpose
 export const REF_BONUS = 25; // NOT to inviter per new friend
 export const REF_PERCENT = 0.1; // share of friend's mining claims
@@ -47,16 +45,11 @@ export function arcadeReward(score: number) {
   return Math.round(s * ARCADE_REWARD_PER_POINT * 100) / 100;
 }
 
-/** Ads a user must watch right before each withdrawal request. */
-export const WITHDRAW_ADS = 5;
-
 /** NFT (paid server) catalog rules: priced 5–100 TON; the 5 TON one mines 1,000 NOT/hour. */
 export const NFT_MIN_PRICE = 5;
 export const NFT_MAX_PRICE = 100;
 export const NFT_RATE_PER_TON = 200;
 export const nftRate = (priceTon: number) => Math.round(priceTon * NFT_RATE_PER_TON);
 
-/** Automatic in-app interstitials: at most 2 per 15 minutes, 2+ minutes apart, first after 30s. */
-export const AUTO_AD_SETTINGS = { frequency: 2, capping: 0.25, interval: 120, timeout: 30, everyPage: false } as const;
 /** Minimum gap between ads shown before task claims. */
 export const TASK_AD_GAP_MS = 90_000;

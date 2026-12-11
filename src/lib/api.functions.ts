@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
-  ARCADE_GAMES, AD_DAILY_CAP, AD_REWARD, AD_TOTAL_CAP, BASE_RATE_PER_HOUR, GAME_DAILY_CAP, MIN_WITHDRAW, REF_PERCENT, RUSH_SECONDS,
+  ARCADE_GAMES, AD_TOTAL_CAP, BASE_RATE_PER_HOUR, GAME_DAILY_CAP, MIN_WITHDRAW, REF_PERCENT, RUSH_SECONDS,
   SESSION_HOURS, SPIN_PRIZES, SPIN_WEIGHTS, miningAmount, rushReward,
 } from "./economy";
 
@@ -29,13 +29,6 @@ async function currentRate(db: any, uid: number) {
   return BASE_RATE_PER_HOUR + (data ?? []).reduce((s: number, r: any) => s + Number(r.rate_per_hour), 0);
 }
 
-async function consumeAd(db: any, uid: number, purpose: string) {
-  const since = new Date(Date.now() - 5 * 60_000).toISOString();
-  const { data } = await db.from("ad_events").select("id").eq("user_id", uid).eq("purpose", purpose).gt("created_at", since).limit(1);
-  if (!data?.length) throw new Error("Watch the ad first");
-  await db.from("ad_events").delete().eq("id", data[0].id);
-}
-
 export const getMe = createServerFn({ method: "POST" }).inputValidator((d: unknown) => Auth.parse(d)).handler(async ({ data }) => {
   const { db, user } = await ctx(data.initData);
   const rate = await currentRate(db, user.tg_id);
@@ -52,14 +45,12 @@ export const getMe = createServerFn({ method: "POST" }).inputValidator((d: unkno
 });
 
 export const recordAd = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => Auth.extend({ purpose: z.enum(["mining", "game", "reward", "withdraw", "claim", "task"]) }).parse(d))
+  .inputValidator((d: unknown) => Auth.extend({ purpose: z.literal("task") }).parse(d))
   .handler(async ({ data }) => {
     const { db, user } = await ctx(data.initData);
     if (user.ads_today >= AD_TOTAL_CAP) throw new Error("Daily ad limit reached");
-    const reward = data.purpose === "reward" && user.ads_today < AD_DAILY_CAP ? AD_REWARD : 0;
-    await db.from("users").update({ ads_today: user.ads_today + 1, balance: Number(user.balance) + reward }).eq("tg_id", user.tg_id);
-    if (["mining", "game", "withdraw"].includes(data.purpose)) await db.from("ad_events").insert({ user_id: user.tg_id, purpose: data.purpose });
-    return { reward, adsToday: user.ads_today + 1 };
+    await db.from("users").update({ ads_today: user.ads_today + 1 }).eq("tg_id", user.tg_id);
+    return { reward: 0, adsToday: user.ads_today + 1 };
   });
 
 export const startMining = createServerFn({ method: "POST" }).inputValidator((d: unknown) => Auth.parse(d)).handler(async ({ data }) => {
@@ -67,7 +58,6 @@ export const startMining = createServerFn({ method: "POST" }).inputValidator((d:
   if (user.mining_started_at && Date.now() - new Date(user.mining_started_at).getTime() < SESSION_HOURS * 3600_000)
     throw new Error("Mining session is still running");
   if (user.mining_started_at) throw new Error("Claim your earnings first");
-  await consumeAd(db, user.tg_id, "mining");
   const now = new Date().toISOString();
   await db.from("users").update({ mining_started_at: now }).eq("tg_id", user.tg_id);
   return { miningStartedAt: now };
@@ -217,10 +207,6 @@ export const requestWithdraw = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { db, user } = await ctx(data.initData);
     if (Number(user.balance) < data.amount) throw new Error("Insufficient balance");
-    const { WITHDRAW_ADS } = await import("./economy");
-    const since = new Date(Date.now() - 15 * 60_000).toISOString();
-    const { data: ads } = await db.from("ad_events").select("id").eq("user_id", user.tg_id).eq("purpose", "withdraw").gt("created_at", since).limit(WITHDRAW_ADS);
-    if ((ads ?? []).length < WITHDRAW_ADS) throw new Error(`Watch ${WITHDRAW_ADS} ads first`);
     // 0.15 TON withdrawal fee must be confirmed on-chain with the unique memo.
     const { data: fee } = await db.from("payments").select("*").eq("id", data.feeId).eq("user_id", user.tg_id).is("server_id", null).eq("status", "pending").single();
     if (!fee) throw new Error("Pay the 0.15 TON fee first");
@@ -233,7 +219,6 @@ export const requestWithdraw = createServerFn({ method: "POST" })
     if (used?.length) throw new Error("Fee already used");
     const { data: feeUpd } = await db.from("payments").update({ status: "confirmed", tx_hash: hash, confirmed_at: new Date().toISOString() }).eq("id", fee.id).eq("status", "pending").select("id");
     if (!feeUpd?.length) throw new Error("Fee already used");
-    await db.from("ad_events").delete().in("id", ads!.map((a: { id: number }) => a.id));
     const { data: upd } = await db.from("users").update({ balance: Number(user.balance) - data.amount }).eq("tg_id", user.tg_id).eq("balance", user.balance).select("tg_id");
     if (!upd?.length) throw new Error("Please try again");
     const { data: w, error } = await db.from("withdrawals").insert({ user_id: user.tg_id, amount: data.amount, address: data.address }).select("id").single();
@@ -250,7 +235,6 @@ export const startGame = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { db, user } = await ctx(data.initData);
     if (user.games_today >= GAME_DAILY_CAP) throw new Error("Daily game limit reached");
-    await consumeAd(db, user.tg_id, "game");
     const { data: s } = await db.from("game_sessions").insert({ user_id: user.tg_id, game: data.game }).select("id").single();
     await db.from("users").update({ games_today: user.games_today + 1 }).eq("tg_id", user.tg_id);
     if (data.game === "spin") {

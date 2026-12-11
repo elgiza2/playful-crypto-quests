@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Flag, Play, RotateCcw } from "lucide-react";
 import { AppShell, PillButton } from "@/components/AppShell";
 import { useAction, useMe } from "@/hooks/use-app";
-import { finishArcade, recordAd, startGame } from "@/lib/api.functions";
+import { finishArcade, startGame } from "@/lib/api.functions";
 import { ARCADE_MAX_POINTS, ARCADE_REWARD_PER_POINT, GAME_DAILY_CAP, arcadeReward, fmt } from "@/lib/economy";
 import { haptic, lockSwipes, showAd, useTelegramBack } from "@/lib/telegram";
 import { GAME_ORDER, GAMES, type GameId } from "@/components/games/registry";
@@ -51,7 +51,7 @@ function Games() {
           </button>
         ))}
       </div>
-      <p className="mt-5 text-xs text-dim">A short ad plays before every round. Up to {fmt(arcadeReward(ARCADE_MAX_POINTS), 1)} NOT per round.</p>
+      <p className="mt-5 text-xs text-dim">An optional AdsGram interstitial may appear before a round. Up to {fmt(arcadeReward(ARCADE_MAX_POINTS), 1)} NOT per round.</p>
     </div>
   );
 }
@@ -92,7 +92,6 @@ function Arcade({ game, initData }: { game: GameId; initData: string }) {
     setBusy(true);
     const r = await act(async () => {
       await showAd();
-      await recordAd({ data: { initData, purpose: "game" } });
       return startGame({ data: { initData, game } });
     });
     setBusy(false);
@@ -147,7 +146,7 @@ function Arcade({ game, initData }: { game: GameId; initData: string }) {
             )}
             <PillButton className="mt-5 flex items-center gap-2 px-6" onClick={begin} disabled={busy || (phase === "over" && !result)}>
               {phase === "over" ? <RotateCcw className="h-4 w-4" /> : <Play className="h-4 w-4" fill="currentColor" />}
-              {phase === "over" ? "Play again" : "Watch ad & play"}
+              {phase === "over" ? "Play again" : "Play"}
             </PillButton>
           </div>
         )}

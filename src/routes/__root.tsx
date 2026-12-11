@@ -99,7 +99,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     scripts: [
       { src: "/buffer-polyfill.js" },
       { src: "https://telegram.org/js/telegram-web-app.js" },
-      { src: "https://libtl.com/sdk.js", "data-zone": "12231127", "data-sdk": "show_12231127", async: true } as any,
+      { src: "https://sad.adsgram.ai/js/sad.min.js", async: true },
     ],
   }),
   shellComponent: RootShell,

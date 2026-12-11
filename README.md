@@ -74,11 +74,9 @@ https://github.com/elgiza2/your-secret-bot
 
 
 
-ده اهو علشان الاعلانات من 
+AdsGram SDK (Interstitial block configured in the app):
 
-
-
-<script src='//libtl.com/sdk.js' data-zone='12231127' data-sdk='show_12231127'></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 
 
 

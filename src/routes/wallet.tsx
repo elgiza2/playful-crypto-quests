@@ -4,9 +4,9 @@ import { Suspense, lazy, useState } from "react";
 const TonKit = lazy(() => import("@/components/ton/TonKit"));
 import { AppShell, GlassCard, PillButton } from "@/components/AppShell";
 import { useAction, useMe } from "@/hooks/use-app";
-import { createWithdrawFee, listWithdrawals, recordAd, requestWithdraw } from "@/lib/api.functions";
+import { createWithdrawFee, listWithdrawals, requestWithdraw } from "@/lib/api.functions";
 import { showAd } from "@/lib/telegram";
-import { MIN_WITHDRAW, NOT_ICON, WITHDRAW_ADS, fmt } from "@/lib/economy";
+import { MIN_WITHDRAW, NOT_ICON, fmt } from "@/lib/economy";
 
 export const Route = createFileRoute("/wallet")({
   head: () => ({
@@ -38,13 +38,13 @@ function Wallet() {
 
   const submit = () =>
     act(async () => {
-      for (let i = 1; i <= WITHDRAW_ADS; i++) {
-        setAdStep(i);
+      setAdStep(1);
+      try {
         await showAd();
-        await recordAd({ data: { initData, purpose: "withdraw" } });
+        return await createWithdrawFee({ data: { initData } });
+      } finally {
+        setAdStep(0);
       }
-      setAdStep(0);
-      return createWithdrawFee({ data: { initData } });
     }, () => "Now pay the 0.15 TON fee")
       .then((r) => { setAdStep(0); if (r) setFee(r); });
 
@@ -86,7 +86,7 @@ function Wallet() {
             className="tabular flex-1 rounded-2xl border border-glass-border bg-secondary px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
           <PillButton tone="ghost" className="text-xs" onClick={() => setAmount(String(Math.floor(me.balance)))}>Max</PillButton>
         </div>
-        <PillButton className="w-full" onClick={submit} disabled={Number(amount) < MIN_WITHDRAW || Number(amount) > me.balance || address.length < 48 || adStep > 0 || !!fee}>{adStep ? `Ad ${adStep} of ${WITHDRAW_ADS}…` : `Watch ${WITHDRAW_ADS} ads & withdraw (0.15 TON fee)`}</PillButton>
+        <PillButton className="w-full" onClick={submit} disabled={Number(amount) < MIN_WITHDRAW || Number(amount) > me.balance || address.length < 48 || adStep > 0 || !!fee}>{adStep ? "Preparing withdrawal…" : "Request withdrawal (0.15 TON fee)"}</PillButton>
         {fee && (
           <div className="space-y-2 rounded-2xl border border-glass-border p-3">
             <p className="text-center text-sm font-bold">{feeState === "waiting" ? "Confirming fee on TON…" : "Pay 0.15 TON network fee to submit"}</p>

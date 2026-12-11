@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Play } from "lucide-react";
 import { AppShell, PillButton } from "@/components/AppShell";
 import { useAction, useMe } from "@/hooks/use-app";
-import { claimMining, getNotPrice, recordAd, startMining } from "@/lib/api.functions";
-import { AD_DAILY_CAP, AD_REWARD, NOT_ICON, SESSION_HOURS, fmt, miningAmount } from "@/lib/economy";
+import { claimMining, getNotPrice, startMining } from "@/lib/api.functions";
+import { NOT_ICON, SESSION_HOURS, fmt, miningAmount } from "@/lib/economy";
 import { showAd } from "@/lib/telegram";
 
 export const Route = createFileRoute("/")({
@@ -50,23 +50,18 @@ function Mine() {
     setBusy(true);
     await act(async () => {
       await showAd();
-      await recordAd({ data: { initData, purpose: "mining" } });
       return startMining({ data: { initData } });
     }, () => "Mining started");
     setBusy(false);
   };
   const claim = async () => {
     setBusy(true);
-    await act(async () => {
-      await showAd().then(() => recordAd({ data: { initData, purpose: "claim" } })).catch(() => {});
-      return claimMining({ data: { initData } });
-    }, (r) => `+${fmt(r.amount, 3)} NOT`);
+    await act(() => claimMining({ data: { initData } }), (r) => `+${fmt(r.amount, 3)} NOT`);
     setBusy(false);
   };
-  const adReward = async () => {
+  const watchAd = async () => {
     setBusy(true);
-    await act(async () => { await showAd(); return recordAd({ data: { initData, purpose: "reward" } }); },
-      (r) => (r.reward ? `+${r.reward} NOT` : "Thanks for watching"));
+    await act(async () => await showAd(), (shown) => shown ? "Thanks for watching" : undefined);
     setBusy(false);
   };
 
@@ -100,7 +95,7 @@ function Mine() {
         <PillButton tone="ghost" className="w-full py-4 text-base" disabled>Mining · {hh}:{mm}:{ss}</PillButton>
       ) : (
         <PillButton className="flex w-full items-center justify-center gap-2 py-4 text-base" onClick={start} disabled={busy}>
-          <Play className="h-4 w-4" /> Watch ad to start mining
+          <Play className="h-4 w-4" /> Start mining
         </PillButton>
       )}
 
@@ -110,10 +105,10 @@ function Mine() {
       <Row label="Mined all time" value={`${fmt(me.totalMined, 1)} NOT`} />
       <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-glass-border bg-glass p-4">
         <div>
-          <p className="font-semibold">Quick ad, +{AD_REWARD} NOT</p>
-          <p className="tabular text-xs text-muted-foreground">{Math.min(me.adsToday, AD_DAILY_CAP)} of {AD_DAILY_CAP} today</p>
+          <p className="font-semibold">Watch an ad</p>
+          <p className="text-xs text-muted-foreground">Optional interstitial</p>
         </div>
-        <PillButton tone="warm" onClick={adReward} disabled={busy || me.adsToday >= AD_DAILY_CAP}>Watch</PillButton>
+        <PillButton tone="warm" onClick={watchAd} disabled={busy}>Watch</PillButton>
       </div>
     </div>
   );
@@ -127,4 +122,3 @@ function Row({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
-
