@@ -56,6 +56,13 @@ export const adminRegisterTelegramWebhook = createServerFn({ method: "POST" })
     await adminCtx(data.initData, "owner");
     const { appUrl, botToken, sha256Hex, tg } = await import("./tg.server");
     const webhookUrl = `${appUrl().replace(/\/$/, "")}/api/public/telegram/webhook`;
+    const menu = await tg("setChatMenuButton", {
+      menu_button: { type: "web_app", text: "Open NotRig", web_app: { url: appUrl() } },
+    });
+    if (!menu.ok) {
+      console.error("Telegram menu button update failed:", menu.error_code, menu.description);
+      throw new Error("Telegram could not update the app button. Try again.");
+    }
     const secret = (await sha256Hex(`tg-webhook:${botToken()}`)).slice(0, 48);
     const registered = await tg("setWebhook", {
       url: webhookUrl,
